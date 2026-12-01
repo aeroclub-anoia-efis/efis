@@ -180,7 +180,7 @@ const AH = (() => {
     };
 
     // primera estimación con el acelerómetro: "arriba" en el dispositivo = aceleración medida
-    function init(acc) { S.q = qFromTo(acc, [0, 0, 1]); S.ok = true; }
+    function init(acc) { S.q = qFromTo(acc, [0, 0, 1]); S.ok = true; S.tInit = 0; }
 
     // paso del filtro: gyro en °/s (W3C: alpha=z, beta=x, gamma=y) y acc incluyendo gravedad en m/s²
     function step(gyroDeg, acc, dt) {
@@ -203,12 +203,20 @@ const AH = (() => {
       const sinGps = !(S.mounted && S.gs > 3);
       const girando = giro > 1.0 || Math.abs(S.roll) > 6;
       S.turnHold = sinGps && girando ? Math.min(1, (S.turnHold || 0) + dt / 0.3) : Math.max(0, (S.turnHold || 0) - dt / 8);
-      const kp = S.kp * S.accTrust * (S.gs > 15 ? 0.35 : 1) * (1 - 0.995 * (S.turnHold || 0));
+      // ganancia: rápida justo después de arrancar o recolocar; luego lenta, y aún más lenta en movimiento,
+      // para que las aceleraciones (carrera de despegue, frenadas, turbulencia) no inclinen el horizonte
+      S.tInit = (S.tInit || 0) + dt;
+      const base = S.tInit < 3 ? S.kp : S.gs > 3 ? 0.08 : 0.3;
+      const kp = base * S.accTrust * (1 - 0.995 * (S.turnHold || 0));
       let corr = [0, 0, 0];
       if (fn > 0.1 && kp > 0) {
         const vEst = qrotInv(S.q, [0, 0, 1]);          // "arriba" estimado, en el dispositivo
         const e = v3.cross(v3.unit(f), vEst);           // error entre medido y estimado
-        corr = v3.scale(e, kp);
+        // un cambio real de actitud siempre lo ve el giróscopo; si el acelerómetro "se inclina" mucho
+        // sin que el giróscopo gire, es una aceleración (despegue, frenada, ráfaga): casi no se le hace caso
+        const errG = Math.asin(Math.min(1, v3.norm(e))) * R2D;
+        const gate = S.tInit < 3 ? 1 : errG < 3 ? 1 : errG < 8 ? 0.3 : 0.08;
+        corr = v3.scale(e, kp * gate);
         S.bias = v3.sub(S.bias, v3.scale(e, S.ki * S.accTrust * (1 - (S.turnHold || 0)) * dt));
       }
       const wc = v3.add(w, corr);
@@ -246,7 +254,7 @@ const AH = (() => {
     function calibrate(acc) {
       acc = v3.scale(acc, S.accSign);
       const upD = v3.unit(acc);
-      S.q = qFromTo(upD, [0, 0, 1]); S.ok = true; S.bias = [0, 0, 0]; S.pitchTrim = 0;
+      S.q = qFromTo(upD, [0, 0, 1]); S.ok = true; S.bias = [0, 0, 0]; S.pitchTrim = 0; S.tInit = 0;
       const back = [0, 0, -1], top = [0, 1, 0];
       let f = Math.abs(v3.dot(back, upD)) < 0.75 ? back : top;      // vertical → atrás; tumbado → arriba
       f = v3.unit(v3.sub(f, v3.scale(upD, v3.dot(f, upD))));          // horizontal
@@ -827,15 +835,51 @@ function mostrar(i) {
 
 /* ---------- sensores ---------- */
 let lastT = 0, orient = null;
+/* Los navegadores dan rotationRate así: alpha = eje X, beta = eje Y, gamma = eje Z, en °/s
+   (la especificación se cambió para coincidir con Chrome, Firefox y Safari).
+   El acelerómetro: Android da +9,8 en Z con la pantalla hacia arriba; iOS lo ha dado con el signo cambiado.
+   Por eso el signo se comprueba solo, comparándolo con la orientación que calcula el propio sistema. */
+const DG = {raw: null, rawA: null, sign: {n: 0, s: 0}, quieto: 0, resets: 0};
+function upOrient() {
+  if (!orient || orient.beta == null || orient.gamma == null) return null;
+  const b = orient.beta * D2R, gm = orient.gamma * D2R;
+  return [-Math.cos(b) * Math.sin(gm), Math.sin(b), Math.cos(b) * Math.cos(gm)];
+}
 function onMotion(e) {
   if (F.demo) return;
   const rr = e.rotationRate, a = e.accelerationIncludingGravity; if (!rr || !a || a.x == null) return;
   const t = performance.now(), dt = lastT ? (t - lastT) / 1000 : 0.02; lastT = t;
-  const g = [rr.beta || 0, rr.gamma || 0, rr.alpha || 0], acc = [a.x, a.y, a.z];
+  const g = [rr.alpha || 0, rr.beta || 0, rr.gamma || 0], acc = [a.x, a.y, a.z];
+  DG.raw = g; DG.rawA = acc;
+  const gm = Math.hypot(g[0], g[1], g[2]), am = Math.hypot(acc[0], acc[1], acc[2]);
+  // 1) signo del acelerómetro, comparado con la orientación del sistema, con el móvil casi quieto
+  const up = upOrient();
+  if (up && gm < 8 && Math.abs(am - 9.8) < 1.5) {
+    const c = (acc[0] * up[0] + acc[1] * up[1] + acc[2] * up[2]) / am;
+    if (Math.abs(c) > 0.8) {
+      const sg = c > 0 ? 1 : -1;
+      if (sg === DG.sign.s) DG.sign.n++; else { DG.sign.s = sg; DG.sign.n = 1; }
+      if (DG.sign.n === 15 && ah.S.accSign !== sg) { ah.S.accSign = sg; reiniciarActitud(acc); }
+    }
+  }
   if (calib.on) { calib.n++; calib.g = calib.g.map((v, k) => v + g[k]); calib.a = calib.a.map((v, k) => v + acc[k]); }
   ah.step(g, acc, dt); F.sensT = Date.now();
+  // 2) vigilancia: si el móvil lleva 2 s quieto y el horizonte no coincide con la gravedad, se recoloca
+  // (solo errores grandes: una aceleración en tierra inclina la gravedad aparente como mucho 15-17°)
+  DG.quieto = gm < 3 && Math.abs(am - 9.8) < 0.4 && F.gs < 2 ? DG.quieto + dt : 0;
+  if (DG.quieto > 2 && ah.S.ok) {
+    const f = AH.v3.unit(AH.v3.scale(acc, ah.S.accSign)), u = AH.qrotInv(ah.S.q, [0, 0, 1]);
+    const err = Math.acos(Math.max(-1, Math.min(1, AH.v3.dot(f, u)))) * R2D;
+    if (err > 25) { reiniciarActitud(acc); DG.quieto = 0; }
+  }
+}
+function reiniciarActitud(acc) {
+  const h = ah.S.hdg; ah.init(AH.v3.scale(acc, ah.S.accSign)); ah.step([0, 0, 0], acc, 0.02);
+  if (isFinite(h)) ah.setHeading(h);
+  DG.resets++;
 }
 function onOrient(e) {
+  if (e.beta == null && e.gamma == null && e.webkitCompassHeading == null) return; // eventos vacíos: no sirven
   orient = e;
   let hdg = NaN;
   if (e.webkitCompassHeading != null) hdg = e.webkitCompassHeading;           // iOS (magnético)
@@ -890,8 +934,7 @@ function calibrar() {
     if (calib.n < 20) { $('calMsg').textContent = 'No llegan datos de los sensores. Comprueba los permisos.'; return; }
     const g = calib.g.map(v => v / calib.n), a = calib.a.map(v => v / calib.n);
     // signo del acelerómetro (iOS antiguos lo dan al revés): se compara con la orientación del sistema
-    if (orient && orient.beta != null) { const b = orient.beta * D2R, gm = orient.gamma * D2R, up = [-Math.cos(b) * Math.sin(gm), Math.sin(b), Math.cos(b) * Math.cos(gm)];
-      ah.S.accSign = (a[0] * up[0] + a[1] * up[1] + a[2] * up[2]) < 0 ? -1 : 1; }
+    const up = upOrient(); if (up) ah.S.accSign = (a[0] * up[0] + a[1] * up[1] + a[2] * up[2]) < 0 ? -1 : 1;
     ah.calibrate(a); ah.setBias(g);
     if (C.slave === 'manual') ah.setHeading(norm360((ah.S.hdg || 0)));
     $('calMsg').textContent = '✔ Calibrado. Montaje ' + (Math.abs(ah.S.up[1]) > 0.7 ? 'vertical' : 'tumbado') + '.';
@@ -952,9 +995,10 @@ function alarmas(now) {
   if (A.on) {
     const S = ah.S, g = F.gpsT && Date.now() - F.gpsT < 10000, sens = F.demo || (F.sensT && Date.now() - F.sensT < 2000);
     const hyst = (id, v, lim) => AL[id] && AL[id].on ? v > lim - 5 : v > lim;
-    alarma('bank', hyst('bank', Math.abs(S.roll), A.bank), 'peligro', `ALABEO ${Math.abs(Math.round(S.roll))}°`, 2500);
-    alarma('pup', hyst('pup', S.pitch, A.pup), 'peligro', `MORRO ARRIBA ${Math.round(S.pitch)}°`, 2500);
-    alarma('pdn', hyst('pdn', -S.pitch, -A.pdn), 'peligro', `MORRO ABAJO ${Math.round(S.pitch)}°`, 2500);
+    const act = F.demo || S.mounted;
+    alarma('bank', act && hyst('bank', Math.abs(S.roll), A.bank), 'peligro', `ALABEO ${Math.abs(Math.round(S.roll))}°`, 2500);
+    alarma('pup', act && hyst('pup', S.pitch, A.pup), 'peligro', `MORRO ARRIBA ${Math.round(S.pitch)}°`, 2500);
+    alarma('pdn', act && hyst('pdn', -S.pitch, -A.pdn), 'peligro', `MORRO ABAJO ${Math.round(S.pitch)}°`, 2500);
     const vsF = F.vs * 196.85;
     alarma('vs', (g || F.demo) && (AL.vs && AL.vs.on ? vsF < A.vs + 200 : vsF < A.vs), 'aviso', `DESCENSO ${Math.round(cv('vs', F.vs))} ${ul('vs')}`, 6000);
     if (A.altMin != null && isFinite(F.alt)) alarma('alt', F.alt * 3.28084 < A.altMin && F.gs > 15, 'aviso', `ALTITUD MÍNIMA ${Math.round(cv('alt', F.alt))} ${ul('alt')}`, 8000);
@@ -972,12 +1016,18 @@ function alarmas(now) {
 }
 
 /* ---------- bucle ---------- */
+function diagnostico() {
+  const d = $('diag'); if (!d || $('cfgWrap').hidden) return;
+  const f = v => v == null ? '—' : v.map(x => (x >= 0 ? ' ' : '') + x.toFixed(2)).join(' ');
+  const o = orient ? `α ${orient.alpha?.toFixed(0)} β ${orient.beta?.toFixed(0)} γ ${orient.gamma?.toFixed(0)}${orient.absolute ? ' abs' : ''}${orient.webkitCompassHeading != null ? ' brújula ' + orient.webkitCompassHeading.toFixed(0) : ''}` : '—';
+  d.textContent = `Giróscopo °/s (x y z): ${f(DG.raw)}\nAcelerómetro m/s²: ${f(DG.rawA)}\nOrientación sistema: ${o}\nSigno acelerómetro: ${ah.S.accSign > 0 ? '+' : '−'}  · recolocaciones: ${DG.resets}\nMontaje: ${ah.S.mounted ? (Math.abs(ah.S.up[1]) > 0.7 ? 'vertical' : 'tumbado') : 'sin calibrar'}  · deriva °/s: ${f(ah.S.bias.map(x => x * R2D))}\nAlabeo ${ah.S.roll.toFixed(1)}° · cabeceo ${ah.S.pitch.toFixed(1)}° · rumbo ${ah.S.hdg.toFixed(0)}°\nGPS: ${F.gpsT ? Math.round((Date.now() - F.gpsT) / 1000) + ' s · ±' + Math.round(F.acc || 0) + ' m' : 'sin datos'}\n${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 90)}`;
+}
 let lastRead = 0;
 function frame(now) {
   if (F.demo) demoStep(now);
   if (C.inst === 0) drawHSI(); else if (C.inst === 1) drawAI(); else if (C.inst === 2) drawEFIS(); else drawNAV();
   alarmas(now);
-  if (now - lastRead > 250) { lectura(); lastRead = now; }
+  if (now - lastRead > 250) { lectura(); diagnostico(); lastRead = now; }
   requestAnimationFrame(frame);
 }
 
@@ -1027,6 +1077,9 @@ function panel() {
   ${sel('arcos', [[false, 'No'], [true, 'Sí']])}
   <div class="row small"><input id="vs0" value="${C.vs0}"><input id="vfe" value="${C.vfe}"><input id="vno" value="${C.vno}"><input id="vne" value="${C.vne}"></div>
   <p class="note">Vs0 · Vfe · Vno · Vne en kt. Ojo: la cinta muestra velocidad sobre el suelo (GPS), no IAS; con viento los arcos no coinciden.</p>
+  <h3>Diagnóstico de sensores</h3>
+  <pre id="diag" class="note" style="white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,monospace;margin:4px 0"></pre>
+  <p class="note">Si algo falla, haz una captura de esta parte con el móvil quieto y mándamela.</p>
   <h3>Modo demostración</h3>${sel('demo', [[false, 'No'], [true, 'Sí']])}
   <button class="done" id="cfgOk">Hecho</button>`;
   $('cfg').querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => {
@@ -1130,7 +1183,7 @@ function offline() {
   }).catch(() => { o.textContent = '⚠ No se pudo activar el modo sin conexión. Vuelve a abrirla con cobertura.'; });
 }
 offline();
-window.EFIS = {ah, F, C, mostrar, distBrg, cercanos, navState, AL, importar};
+window.EFIS = {ah, F, C, mostrar, distBrg, cercanos, navState, AL, importar, DG, get orient() { return orient; }};
 init();
 })();
 </script>
