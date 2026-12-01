@@ -63,6 +63,11 @@ body[data-tema="dia"] .warn{background:#fff7e6;color:#7a4a00}
 .alarm{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;padding:6px 10px;font:800 15px/1.2 system-ui,sans-serif;letter-spacing:.5px;animation:parp 1s steps(2) infinite}
 .alarm.peligro{background:#c81e1e;color:#fff}.alarm.aviso{background:#f59e0b;color:#1a1a1a;animation:none}.alarm.info{background:#16a34a;color:#fff;animation:none}
 @keyframes parp{50%{opacity:.55}}
+#recal{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:17;background:#1f63b8;color:#fff;padding:10px 12px;border-radius:12px;font:700 14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0006}
+#recal[hidden]{display:none}#recal button{border:0;border-radius:8px;padding:8px 10px;font:800 14px inherit;background:#fff;color:#1f63b8}
+#stage{position:relative}#girar{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#e8edf3;text-align:center;font-size:18px}#girar[hidden]{display:none}#girar span{font-size:14px;opacity:.7}
+#girar .rot{font-size:72px;animation:rot 2s ease-in-out infinite}@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+body[data-tema="dia"]:not(.inm) #girar{color:#14202e}
 #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;z-index:30}
 @media (orientation:landscape) and (min-width:900px){
   body:not(.inm) .app{flex-direction:row;flex-wrap:wrap}body:not(.inm) .top{width:100%}
@@ -96,12 +101,13 @@ body.inm.ui .alarm{top:calc(52px + env(safe-area-inset-top))}
 </style></head>
 <body data-tema="dia">
 <div class="app">
-  <div class="top"><b>EFIS</b><span class="st ko" id="stS">SENSORES</span><span class="st ko" id="stG">GPS</span><span class="sp"></span><button class="ib" id="mute" aria-label="Silenciar alarmas">🔔</button><button class="ib" id="gear" aria-label="Ajustes">⚙</button></div>
+  <div class="top"><b>EFIS</b><span class="st ko" id="stS">SENSORES</span><span class="st ko" id="stG">GPS</span><span class="sp"></span><button class="ib" id="fs" aria-label="Pantalla completa">⛶</button><button class="ib" id="mute" aria-label="Silenciar alarmas">🔔</button><button class="ib" id="gear" aria-label="Ajustes">⚙</button></div>
   <div id="alarm" class="alarm" hidden></div>
   <div id="stage">
     <svg id="svgHSI" viewBox="0 0 1000 1000" aria-label="Girodireccional"></svg>
     <svg id="svgAI" viewBox="0 0 1000 1000" aria-label="Horizonte artificial"></svg>
     <svg id="svgEFIS" viewBox="0 0 1000 610" aria-label="EFIS"></svg>
+    <div id="girar" hidden><div class="rot">📱</div><b>Gira el móvil a horizontal</b><span>El EFIS solo funciona en horizontal</span></div>
     <svg id="svgNAV" viewBox="0 0 1000 1000" aria-label="VOR ADF DME"></svg>
   </div>
   <div class="bot">
@@ -130,6 +136,7 @@ body.inm.ui .alarm{top:calc(52px + env(safe-area-inset-top))}
 </div></div>
 
 <div class="ov" id="cfgWrap" hidden><div class="sheet" id="cfg"></div></div>
+<div id="recal" hidden>¿Has cambiado el móvil de posición? <button id="recalB">Calibrar aquí</button></div>
 <div id="toast" hidden></div>
 <script>const AD=[["LETJ","Trebujena",36.86037,-6.13935,4,1200,"07-25","Asfalto","128.5","small_airport"],["LEVN","Vinaròs",40.5201,0.38985,117,500,"18-36","Asfalto","130.125","small_airport"],["LESI","Rosinos de la Requejada",42.10205,-6.52647,1000,1200,"15-33","Tierra","","small_airport"],["LE074","Torremocha de Jiloca",40.60492,-1.2641,1020,600,"15-33","Asfalto","130.125","small_airport"],["LE352","de Antela",42.1045,-7.7118,612,900,"06-24","Asfalto","129.85","small_airport"],["LE348","Chaira",42.23612,-7.63555,650,500,"15-33/13-30","Earth","130.125","small_airport"],["LE349","Castriz/Cambe",43.10343,-8.76075,365,400,"06-24","Tierra","130.125","small_airport"],["LEDD","Godos",42.58,-8.695,20,525,"03-21","Hierba","","small_airport"],["LENF","Monforte",42.5481,-7.51815,325,600,"07-25","Asfalto","130.125","small_airport"],["LE233","Hostalric · Club Aeronàutic de Catalunya",41.75263,2.61122,84,500,"13-31","Hierba","130.125","small_airport"],["LECX","AeroSidonia",36.44185,-5.93957,46,400,"14-32","Asfalto","130.125","small_airport"],["LETU","Campo de Aviación de Ablitas",42.00778,-1.62278,324,1800,"13-31","Tierra","","small_airport"],["LE252","Aeròdrom de Pals",42.0081,3.15358,66,300,"08-26","Tierra","130.125","small_airport"],["LE235","Aeròdrom d'Avinyonet",41.36695,1.76665,252,480,"12-30","Asfalto","129.975","small_airport"],["LE295","ULM de Dolores",38.15736,-0.77791,6,252,"12-30","Tierra","","small_airport"],["LE008","Aeroclub Ultraligero Müller",37.26203,-1.85137,60,500,"15-33","Asfalto","130.125","small_airport"],["LE231","Camp de Vol de Palafolls",41.68722,2.74806,14,600,"12-30","Hierba","130.125","small_airport"],["ES-0027","El Judio",37.84039,-4.70966,0,0,"","","","small_airport"],["LE397","AeroCieza",38.32305,-1.45697,260,0,"","","","small_airport"],["LE293","Fuenterrobles",39.56782,-1.36102,875,300,"16-34","Tierra compactada","130.125","small_airport"],["LEDL","Valle Amblés",40.6053,-4.79197,1080,450,"06-24","Tierra","130.150","small_airport"],["LE228","La Segarra",41.68238,1.41238,686,800,"08-26","Hierba","130.125","small_airport"],["LEAH","Aerohíspalis",37.33082,-5.72195,54,675,"05-23","Asfalto","129.825","small_airport"],["LE011","AeroNiebla",37.35063,-6.68402,30,400,"08-26","Tierra","130.125","small_airport"],["LELG","Aeroclub Mar Menor",37.84528,-0.88111,88,420,"06-24","Asfalto","130.125","small_airport"],["LETX","Aeroclub Totana",37.75308,-1.4487,200,550,"03-21","Asfalto","123.325","small_airport"],["ES-0037","Aeroclub Alto Palancia",39.79781,-0.41832,0,0,"","","","small_airport"],["LE191","de Alcazarén",41.37263,-4.69463,650,300,"07-25","Asfalto","123.425","small_airport"],["LE391","Zalduendo ULM",42.87498,-2.33675,590,250,"12-30","Tierra","","small_airport"],["LEER","Casas de Juan Gil",39.13305,-1.26305,830,900,"09-27","Tierra","","small_airport"],["LE143","Las Cañadillas",38.50218,-2.26832,1120,880,"05-23","Tierra","","small_airport"],["ES-0043","La Montaña ULM",38.80213,-0.39842,320,0,"","","","small_airport"],["LE098","de la Curiscada",43.33417,-6.37833,683,900,"01-19","Asfalto","","small_airport"],["LE205","Base Aérea Las Navas",42.95515,-3.4724,609,750,"02-20","Tierra compactada","118.450","small_airport"],["ES-0046","de Trasmirás",42.05177,-7.59863,0,0,"","","","small_airport"],["LE351","de Reboira",43.17821,-7.04944,787,900,"13-31","Asfalto","","small_airport"],["LE043","Gérgal",37.12675,-2.59428,780,1000,"12-30","Asfalto","","small_airport"],["ES-0050","de Villaconejos",40.09698,-3.50835,0,0,"","","","small_airport"],["LEBF","Binéfar",41.85547,0.25563,400,864,"16-34","Tierra","130.125","small_airport"],["LEVY","Vicente Huerta",39.95539,-0.62306,744,1200,"16-34","Asfalto","","small_airport"],["LE047","Base BRICA de Cártama",36.72383,-4.70012,200,700,"09-27","Asfalto","","small_airport"],["LEWG","de Villanueva de Gallego",41.7856,-0.84803,300,1000,"13-31","Asfalto","130.125","small_airport"],["LE003","de Antequera",37.10038,-4.5623,429,750,"09-27","Asfalto","129.975","small_airport"],["LE145","de la Calderina",39.2973,-3.83137,1000,780,"07-25","Asfalto","","small_airport"],["LE364","Ses Salines (S’Olivó)",39.34802,3.0583,50,220,"04-22","Asfalto","130.150","small_airport"],["LEPT","Vilafranca de Bonany-Es Cruce (Mallorca)",39.57837,3.12693,71,350,"07-25","Hierba","130.200","small_airport"],["LEIS","Binissalem",39.68262,2.87872,106,400,"04-22","Tierra","130.775","small_airport"],["LEPO","Base de hidroaviones Pollença",39.90812,3.10191,0,0,"","","","seaplane_base"],["LEJF","Son Albertí",39.40064,2.86062,70,610,"06-24","Tierra","130.125","small_airport"],["LEMY","de Royanejos",38.97992,-6.34517,220,800,"16-34","Asfalto","130.125","small_airport"],["LE247","Aeròdrom del Pla de Bages",41.77945,1.89222,270,400,"05-23","Asfalto","130.125","small_airport"],["LE301","Vistabella del Maestrat",40.33185,-0.30063,900,900,"12-30","Tierra/cemento","","small_airport"],["LE040","Orce",37.73545,-2.36425,989,1200,"08-26","Asfalto","","small_airport"],["LEEN","de Hiendelaencina-Alto Rey",41.10827,-2.98597,1250,1100,"04-22","Asfalto","","small_airport"],["LEIR","Air Marugán",40.9111,-4.37092,935,668,"12-30/17-35","Zahorra compactada","123.5","small_airport"],["LE007","Alcalá del Río",37.55383,-5.979,44,510,"06-24","Asfalto","130.125","small_airport"],["LEBI","Beariz – Base contra incendios forestales",42.4612,-8.3398,767,1180,"17-35","Asfalto","123.325","small_airport"],["LE401","de Caravaca de la Cruz",38.0468,-1.92201,800,250,"15-33","Tierra compactada","","small_airport"],["LE202","el Maíllo",40.56987,-6.21983,1030,1000,"10-28","Tierra","","small_airport"],["LE014","AeroVeleta ULM",37.29598,-3.71122,745,350,"15-33","Asfalto","130.125","small_airport"],["LE353","de Sober",42.4324,-7.48872,580,900,"08-26","Asfalto","","small_airport"],["LE039","La Balanzona",37.96173,-4.80705,600,750,"02-20","Asfalto","","small_airport"],["LE045","de Valverde del Camino",37.5056,-6.70245,247,1000,"06-24","Tierra","","small_airport"],["LEUT","de Utrera",37.16063,-5.79978,40,1000,"02-20","Asfalto","","small_airport"],["LE303","La Loma",39.48867,-0.90222,850,800,"13-31","Tierra compactada","123.500","small_airport"],["LE304","forestal de Enguera",38.94317,-0.76915,580,750,"07-25","Tierra compactada","129.825","small_airport"],["LE302","Pista Cocoll contra incendios",38.731,-0.14472,920,890,"01-19","Tierra compactada","","small_airport"],["LE300","Benagéber",39.7366,-1.13957,875,1000,"12-30","Tierra compactada","","small_airport"],["LE237","Alt Camp de Vallmoll",41.25217,1.24167,184,450,"16-34","Tierra","130.125","small_airport"],["LEVL","Villamarco UL",42.45175,-5.28708,853,1000,"18-36","Tierra","123.500","small_airport"],["LE204","Base de Bomberos del Amogable",41.86258,-2.9471,1160,780,"09-27","Tierra","","small_airport"],["LEZS","Chozas de Abajo",42.49905,-5.68132,900,800,"01-19","Hierba","123.500","small_airport"],["ES-0093","Pista Alcalá de la Jovada",38.78661,-0.23106,0,0,"","","","small_airport"],["LEGZ","de Sonseca",39.69333,-3.93388,734,500,"09-27","Tierra compactada","123.325","small_airport"],["LE384","de Tudela",42.10935,-1.6891,332,450,"16-34","Tierra","130.125","small_airport"],["LE042","Guadix",37.41455,-3.0743,1000,1100,"04-22","Asfalto","","small_airport"],["LE137","Campillos",39.94135,-1.53053,1200,1252,"09-27","Asfalto","130.125","small_airport"],["LE232","Prat de la Plana",41.80252,2.11263,683,578,"01-19","Asfalto","130.125","small_airport"],["LE238","Moià Les Umbertes",41.78682,2.12978,680,448,"18-36","Tierra","130.125","small_airport"],["LETG","de Algodor",39.9004,-3.87338,490,428,"14-32","Asfalto","123.400","small_airport"],["LE385","de Sesma",42.42612,-2.02472,450,440,"11-29","Tierra","123.500","small_airport"],["LE189","El Busto",42.34555,-5.80013,807,425,"15-33","Tierra","","small_airport"],["LEUM","Lumbier",42.66565,-1.30238,480,540,"18-36","Asfalto","130.125","small_airport"],["LE016","Olula del Río",37.36378,-2.33032,640,300,"12-30","Tierra","126.600","small_airport"],["LE203","Las Torres de Aliste",41.68306,-6.30639,838,850,"09-27","Asfalto","","small_airport"],["LEPN","Campo de Vuelo Casimiro Patiño",38.70578,-6.99975,250,527,"05-23","Tierra","130.125","small_airport"],["LE250","Folgueroles",41.9527,2.3072,484,320,"17-35","Tierra","130.125","small_airport"],["LE267","Villanueva del Pardillo",40.50157,-3.99072,680,400,"07-25/14-32","Tierra","131.125","small_airport"],["LE101","Camaleño-Artañin ULM",43.17817,-4.67496,777,280,"11-29","Hierba","","small_airport"],["LE028","\"Puente de Genave\"",38.36205,-2.78648,560,500,"12-30","Tierra","123.500","small_airport"],["LE239","Aeròdrom de Viladamat",42.14443,3.05222,15,520,"09-27/18-36","Hierba","129.975","small_airport"],["LEAE","Pista Alcolea",37.94685,-4.6141,141,750,"09-27","Tierra compactada","","small_airport"],["LE079","Alcolea de Cinca",41.73495,0.1085,220,250,"18-36","Tierra","","small_airport"],["LE018","Campo de vuelo de Villanueva del Trabuco",37.06343,-4.33034,647,300,"03-21","Asfalto","130.125","small_airport"],["LEVJ","Villafranca de Cordoba",37.93788,-4.53198,200,500,"08-26","Tierra","129.975","small_airport"],["LE141","Beteta",40.54128,-2.07262,1300,900,"14-32","Tierra","","small_airport"],["LE246","Aerodrom Tapioles",42.22503,2.61628,240,325,"11-29","Hierba","130.125","small_airport"],["LE244","Les Planes UL",40.62167,0.48055,130,400,"12-30","Tierra compactada","130.125","small_airport"],["LEOL","de Villa María",37.92858,-1.7735,834,560,"09-27","Asfalto","123.450","small_airport"],["LE012","Aires de Doñana",37.25855,-6.5608,65,400,"18-36","Hierba","130.125","small_airport"],["LE251","Aeroclub L’Estartit",42.03103,3.17933,3,300,"02-20","Hierba","130.125","small_airport"],["LE249","Aeròdrom de Llabiá",42.01362,3.09045,10,324,"18-36","Hierba","","small_airport"],["LEJE","Juan Espadafor",37.0895,-3.78832,775,969,"08-26","Tierra compactada","130.100","small_airport"],["LE287","Alcocer de Planes",38.78978,-0.40014,320,500,"03-21","Tierra","130.125","small_airport"],["LE078","Aeroclub de Barbastro",41.99625,0.09232,450,300,"04-22","Tierra compactada","130.125","small_airport"],["LE236","Alats Club Bellvei",41.24545,1.56375,92,455,"04-22","Tierra compactada","130.125","small_airport"],["LE269","de Valdelaguna",40.15928,-3.37967,777,350,"08-26","Asfalto","129.975","small_airport"],["LEVP","Valdepeñas",38.79162,-3.37545,730,650,"07-25","Asfalto","","small_airport"],["LESZ","de Sigüenza",41.04533,-2.62738,1050,410,"17-35","Tierra","130.125","small_airport"],["LE027","Pista agrícola Isla Cristina",37.24368,-7.31597,44,500,"06-24","Tierra","","small_airport"],["ES-0139","Aeroclub Gregal",39.22046,-0.36825,9,0,"","","","small_airport"],["LE296","Pista Albalat de la Ribera",39.22177,-0.3681,9,350,"11-29","Hierba","130.100","small_airport"],["LE140","de Valdeazores",39.49057,-4.66129,232,940,"08-26","Asfalto","","small_airport"],["LEMK","Martinamatos",40.10068,-4.29278,603,300,"09-27","Tierra","130.125","small_airport"],["LE076","de Tardienta - Monegros",41.96118,-0.54293,395,478,"11-29","Tierra","130.125","small_airport"],["LEOJ","Coscojuela de Sobrarbe",42.34825,0.188,580,700,"15-33","Hierba","123.500","small_airport"],["LESN","de San Torcuato",42.47417,-2.86967,650,700,"17-35","Hierba","130.000","small_airport"],["LE271","Villanueva de la Cañada",40.43798,-4.02377,605,222,"03-21","Tierra","131.125","small_airport"],["LE130","de Velada",40.01051,-4.94632,447,400,"07-25","Tierra compactada","","small_airport"],["LE194","de Treviño",42.72127,-2.67839,600,295,"09-27","Tierra","130.125","small_airport"],["LE139","Campo de Aviación de Peralveche",40.60252,-2.42935,344,1000,"17-35","Asfalto","","small_airport"],["LE386","Ororbia",42.82322,-1.73408,410,200,"02-20","Tierra compactada","","small_airport"],["LE195","de Piedrahita",40.48088,-5.35878,1005,350,"11-29","Tierra","","small_airport"],["LE120","Tarancón",40.01287,-2.9796,725,400,"09-27","Tierra","","small_airport"],["LE127","Ruidera",39.03885,-2.89307,890,600,"17-35","Tierra","","small_airport"],["LE234","de Ordis",42.23375,2.88797,130,480,"16-34","Tierra","130.125","small_airport"],["LE285","Olocau",39.67435,-0.5485,207,650,"15-33","Hierba","130.125","small_airport"],["LE290","Campo de Vuelo Moixent-Mogente",38.81812,-0.831,560,400,"06-24","Tierra","130.125","small_airport"],["LE400","Campo de Vuelo Yecla",38.58759,-1.105,595,300,"16-34","Asfalto","123.000","small_airport"],["ES-0161","Campo de Vuelo Avial",42.07738,1.84023,632,0,"","","","small_airport"],["LE268","Loring",40.6618,-3.59527,615,400,"06-24","Tierra","129.975","small_airport"],["LE019","Aeroguillena",37.56124,-6.03082,60,288,"09-27","Asfalto","130.125","small_airport"],["LE241","Camp de vol La Puieda",41.98829,2.25617,526,375,"08-26","Hierba","130.125","small_airport"],["LE075","Gurrea de Gállego",42.0371,-0.74685,340,495,"12-30","Tierra","130.125","small_airport"],["LE017","de Loja",37.13945,-4.27222,768,300,"07-25","Tierra","130.125","small_airport"],["LE294","La Llosa",39.7507,-0.18185,2,350,"14-32/18-36","grass","130.1","small_airport"],["LE010","Lebrija UL",36.8966,-6.03853,40,430,"06-24","Tierra","","small_airport"],["LE242","Aeròdrom de Foixà",42.02993,2.99076,135,400,"01-19","Hierba","","small_airport"],["LE029","privado Écija 2",37.51545,-5.12122,175,430,"08-26","Tierra","","small_airport"],["LE240","Aeròdrom Municipal El Pla de Santa María",41.37147,1.30375,410,300,"18-36","Tierra compactada","130.125","small_airport"],["LEUC","de Cillamayor",42.87137,-4.27233,980,500,"09-27","Tierra","123.450","small_airport"],["LEMZ","Mazaricos",42.984,-9.00583,325,725,"-/15-33","Asfalto","135.125","small_airport"],["LE270","de Guadalix de la SIerra",40.78497,-3.63735,840,500,"14-32","Tierra","","small_airport"],["LE266","de Brunete",40.3975,-4.02217,602,450,"17-35","Tierra","130.125","small_airport"],["LE291","Benicolet",38.91865,-0.35457,246,370,"09-27","Hierba","130.125","small_airport"],["LEFU","de Fuente Obejuna",38.28123,-5.4024,533,600,"11-29","Asfalto","130.125","small_airport"],["LE015","de Jaen - Las Infantas",37.90977,-3.7992,315,350,"07-25","Asfalto","123.500","small_airport"],["ES-0183","Belvis de Monroy",39.85136,-5.60153,310,0,"","","","small_airport"],["LE328","Navalmoral de la Mata",39.91547,-5.55125,290,280,"09-27","Tierra","","small_airport"],["LE273","Pelayos de la Presa",40.37201,-4.38268,675,400,"05-23","Tierra","","small_airport"],["LETH","de Almorox",40.21233,-4.38508,480,450,"15-33","Tierra","123.425","small_airport"],["ES-0187","Fuentealamo",38.7155,-1.54509,820,0,"","","","small_airport"],["LE032","El Ejido UL",36.74412,-2.76748,48,284,"08-26","Tierra","","small_airport"],["LEGI","La Gineta ULM",39.10522,-2.01598,692,400,"14-32","Tierra compactada","","small_airport"],["LELI","El Molinillo",38.7414,-6.39133,315,450,"13-31","Tierra","130.125","small_airport"],["ES-0191","El Bonillo",38.8727,-2.6733,970,0,"","","","small_airport"],["LE248","Tiurana",41.97416,1.25753,650,340,"13-31","Tierra compactada","130.125","small_airport"],["LE095","Aeroclub Arnao UL",43.55317,-7.0168,21,220,"02-20","Hierba","","small_airport"],["LE196","de Arcones",41.1121,-3.71862,1150,400,"28-10","Tierra","","small_airport"],["LE044","Pista Forestal Valdelamusa",37.77632,-6.88267,346,1000,"18-36","Tierra","","small_airport"],["LETY","Tinajeros",39.09945,-1.72305,682,940,"11-29","Asfalto","123.400","small_airport"],["LE046","de Espiel",38.26162,-5.04562,720,830,"12-30","Tierra","","small_airport"],["LEDB","de La Vid de Bureba",42.633,-3.31017,700,370,"03-21","Hierba","","small_airport"],["LE031","de Garrucha",37.19796,-1.83063,16,350,"06-26","Asfalto","","small_airport"],["LE193","Lanzahita UL",40.18665,-4.94612,405,330,"01-19","Hierba","","small_airport"],["LE243","Mollerussa UL",41.6122,0.85412,300,400,"05-23","Tierra compactada","130.125","small_airport"],["LE077","Castejón de Sos",42.5255,0.48117,902,450,"16-34","Hierba","130.125","small_airport"],["LE030","privado \"Villamartin2\"",36.823,-5.6015,145,400,"15-33","Asfalto","","small_airport"],["LEUN","Calzada de Valdunciel",41.0771,-5.72748,812,598,"09-27","Tierra","123.500","small_airport"],["LE305","forestal \"Requena 2\"",39.44226,-1.04935,835,400,"09-27","Tierra compactada","","small_airport"],["LE190","Campo de Vuelo de Oteo",43.01672,-3.32897,710,425,"10-28","Tierra","","small_airport"],["LEOH","Hacienda de Orán",37.20004,-5.88085,22,540,"18-36","Hierba","130.125","small_airport"],["LEAT","Campo de Vuelo de Astorga",42.504,-6.0267,951,800,"17-35","Hierba","123.500","small_airport"],["LE081","Campo de Vuelo de Caspe",41.22877,-0.08588,200,263,"10-28","Tierra","","small_airport"],["LE033","Alhama de Granada",36.99775,-4.10293,980,250,"05-23","Tierra","","small_airport"],["LE245","Aeròdrom de Cervera",41.6876,1.25049,520,400,"09-27","Hierba","130.125","small_airport"],["LE298","Benejama UL",38.69693,-0.74452,605,250,"04-22","Tierra","","small_airport"],["LE289","Alto Vinalopó Biar Benejama",38.68415,-0.76147,590,410,"02-20","Tierra compactada","130.125","small_airport"],["LERN","de Camarenilla",40.02612,-4.06932,531,550,"05-23","Tierra compactada","129.975","small_airport"],["LE124","Ruidera2",39.02622,-2.91098,875,1200,"15-33","Tierra","","small_airport"],["LE144","Pista forestal de Fuencaliente",38.52713,-4.38937,815,800,"06-24","Tierra compactada","","small_airport"],["LEPC","Pozorrubio",39.82475,-2.95,786,500,"12-30","Tierra","","small_airport"],["LE146","Forestal \"Puebla de Don Rodrigo\"",39.06567,-4.4873,630,750,"18-36","Tierra","","small_airport"],["LE335","forestal de Herrera del Duque",39.2279,-4.88533,425,950,"14-32","Tierra","","small_airport"],["ES-0231","Pista Prádanos de Ojeda",42.69216,-4.34864,0,0,"","","","small_airport"],["GCAT","Jarde",28.3906,-13.98318,157,360,"18-36","Asfalto","130.125","small_airport"],["LE379","Forestal \"La Fonfría\"",42.34648,-2.90982,1268,1000,"01-19","Tierra","","small_airport"],["LE102","Cóbreces",43.39265,-4.20188,50,100,"16-34","Tierra","","small_airport"],["ES-0235","Pista Santiago-Pontones",38.09099,-2.64843,0,0,"","","","small_airport"],["LE325","Pista El Moral",38.48584,-6.26341,456,600,"16-34","Tierra compactada","123.500","small_airport"],["LE286","Club Fenix ULM",39.6576,-0.81163,360,600,"10-28","Tierra compactada","","small_airport"],["ES-0248","Atlas Center Vuelos de Drones",38.13923,-3.17387,0,0,"","","","small_airport"],["LE410","Pista privada Beuda Besalú",42.2125,2.71028,201,400,"10-29","Hierba","129.975","small_airport"],["ES-0250","Pista Fresno de Losa",42.95347,-3.15312,0,0,"","","","small_airport"],["LE330","Pista Pueblonuevo de Miramontes",40.05908,-5.36334,280,500,"09-27","Tierra","130.125","small_airport"],["LE132","Pista Valdenuño-Fernandez",40.76632,-3.35485,880,250,"07-25","Tierra","","small_airport"],["ES-0262","Base de aviones \"La Cerra\"",42.5213,-4.85548,0,0,"","","","small_airport"],["LE414","El Barranco - Sierra Morena",38.03774,-3.76585,252,1000,"05-23","Asfalto","123.5","small_airport"],["LE061"," Forestal Villaviciosa de Córdoba",38.05528,-5.04083,630,487,"09-27","Asfalto","","small_airport"],["LE272","Pista Valdemorillo",40.4868,-4.04937,815,306,"16-34","Tierra","","small_airport"],["LE292","Pista La Font de la Figuera",38.78678,-0.8763,600,350,"04-22","Tierra compactada","130.125","small_airport"],["LE131","Pista Santa Cruz de la Zarza",39.97675,-3.19752,780,350,"16-34","Hierba","","small_airport"],["LE418","Pista Terrinches Agro",38.61471,-2.85748,1026,650,"13-35","Asfalto","","small_airport"],["LEDC","La Cuesta",38.53133,-2.8395,850,1900,"28-10","Asfalto","122.800","small_airport"],["ES-0278","Santa Eulària des Riu",38.99045,1.5035,0,0,"","","","small_airport"],["ES-0294","Pista Portocristo",39.55833,3.32024,0,0,"","","","small_airport"],["LE254","Pista Beas",37.4187,-6.75892,632,300,"07-25","Hierba","","small_airport"],["ES-0296","de Sevares",43.36372,-5.24199,0,0,"","","","small_airport"],["ES-0301","Pista Ondara",38.81074,0.00266,0,0,"","","","small_airport"],["LE419","Verín-Oímbra – Base contra incendios forestales",41.84125,-7.4282,365,1200,"15-33","Asfalto","","small_airport"],["ES-0329","Capdepera Aerodrom",39.69211,3.40638,0,0,"","","","small_airport"],["LEML","El Membrillar",39.39217,-4.73717,614,1650,"08-26","Asfalto","","small_airport"],["ES-0333","Pista Carreras de Galgos",39.2007,-3.5988,0,0,"","","","small_airport"],["ES-0334","Globedrom de Son Perot",39.57468,3.15622,0,0,"","","","balloonport"],["ES-0335","Pista El Arenosilllo",37.09727,-6.73394,0,0,"","","","small_airport"],["LETD","Taragudo UL",40.8205,-3.093,780,345,"17-35","Tierra compactada","130.125","small_airport"],["ES-0340","de La Ina",36.62949,-6.01826,0,0,"","","","small_airport"],["ES-0355","Devils of the Air (Club de aeromodelismo RC)",29.03271,-13.59853,0,168,"02-20","Asphalt","","small_airport"],["LE020","de Linares",38.13321,-3.64255,388,264,"11-29","Tierra compactada","123.500","small_airport"],["ES-0369","Pista privada Eivissa",38.96978,1.43786,0,0,"","","","small_airport"],["ES-0376","de Casinos",39.72501,-0.73385,0,0,"","","","small_airport"],["LEAK","Campo de Vuelo Aliaguilla",39.7585,-1.33642,1067,309,"12-30","Tierra","123.150","small_airport"],["LEPZ","de Pozo-Cañada",38.79776,-1.7603,857,340,"11-29","Zahorra","129.975","small_airport"],["ES-0391","privado Écija 3",37.54747,-5.17606,0,0,"","","","small_airport"],["GCFV","Fuerteventura",28.4515,-13.86575,25,3406,"01-19","Asfalto","129.3","large_airport"],["GCGM","La Gomera",28.02992,-17.21238,218,1500,"09-27","Asfalto","121.7","small_airport"],["GCHI","El Hierro",27.81412,-17.88667,32,1250,"16-34","Asfalto","126.1","medium_airport"],["GCLA","La Palma",28.62233,-17.75497,33,2110,"18-36","Asfalto","126.1","medium_airport"],["GCLB","El Berriel Aeroc",27.78263,-15.5067,2,800,"07-25","Asfalto","122.700","small_airport"],["GCLP","Gran Canaria",27.93183,-15.38788,24,3100,"03L-21R/03R-21L","Asfalto","120.9","large_airport"],["GCRR","César Manrique-Lanzarote",28.95133,-13.60505,14,2400,"03-21","Asfalto","129.3","large_airport"],["GCTS","Tenerife Sur",28.04562,-16.57533,64,3200,"07-25","Asfalto","120.3","large_airport"],["GCXO","Tenerife Norte-Ciudad de La Laguna",28.4847,-16.34447,633,3171,"12-30","Asfalto","124.8","large_airport"],["GEML","Melilla",35.2798,-2.95626,48,1433,"15-33","Asfalto","121.7","medium_airport"],["LEOA","forestal de Mojados",41.44093,-4.71578,710,1002,"00-18","Asfalto","","small_airport"],["LE041","Jayena",36.9321,-3.8345,1605,1130,"08-26","Asfalto","","small_airport"],["LEAB","Base aérea Albacete / Los Llanos",38.94838,-1.86438,701,2700,"09-27","Asfalto","118.725","medium_airport"],["LEAL","Alicante-Elche Miguel Hernández",38.2853,-0.56003,43,3000,"10-28","Asfalto","118.8","large_airport"],["LEAM","Almería",36.84472,-2.3703,21,3200,"07-25","Asfalto","118.35","medium_airport"],["LEAP","Ampuriabrava",42.26123,3.11047,5,760,"35-17","Asfalto","122.400","small_airport"],["LEAS","Asturias",43.56262,-6.03355,126,2200,"11-29","Asfalto","118.15","large_airport"],["LEAX","La Axarquía-Leoni Benabu",36.80425,-4.13708,37,1090,"12-30","Asfalto","123.5","small_airport"],["LEBA","Córdoba",37.84397,-4.8475,94,2076,"03-21","Asfalto","118.3","medium_airport"],["LEBB","Bilbao",43.30205,-2.9105,41,2600,"10-25/12-30","ASP","120.7","large_airport"],["LEBE","Beas de Segura",38.27,-2.94805,543,1500,"09-27/15-33","Asfalto","123.5","small_airport"],["LEBG","Burgos",42.35658,-3.61462,903,2100,"04-22/06-24","Asfalto","125.425","medium_airport"],["LEBL","Josep Tarradellas Barcelona-El Prat",41.29755,2.08337,4,3353,"02-20/06L-24R/06R-24L","ASP","119.1","large_airport"],["LEBZ","Badajoz",38.89008,-6.81917,185,2852,"13-31","Asfalto","139.3","medium_airport"],["LECA","La Nava - Corral De Ayllón",41.40747,-3.4459,1025,1800,"04-22/18-36","Tierra","123.500","small_airport"],["LECD","La Cerdanya",42.38683,1.864,1093,1150,"07-25","Asfalto","123.5","small_airport"],["LECF","Calaf-Sallavinera",41.7448,1.55753,718,750,"13-31","Tierra compactada","123.500","small_airport"],["LECH","Castellón-Costa Azahar",40.2137,0.0727,360,2700,"06-24","Asfalto","120.1","medium_airport"],["LECI","Santa Cilia de Jaca",42.57027,-0.72757,680,850,"09L-27R","Asfalto","123.5","small_airport"],["LECN","Castellon de la Plana",39.99883,0.0263,5,790,"18-36","Asfalto","123.5","small_airport"],["LECO","A Coruña",43.30113,-8.37922,101,2188,"03-21","Asfalto","120.2","medium_airport"],["LECT","El Castaño",39.01163,-4.38417,666,1400,"12-30/14-32","Asfalto","","small_airport"],["LECU","Madrid-Cuatro Vientos",40.3707,-3.78514,692,1500,"09-27/09L-27R/H1-","Asfalto","121.8","medium_airport"],["LEDA","Lleida-Alguaire",41.72938,0.53317,351,2500,"13-31","Asfalto","127.7","medium_airport"],["LEDE","Córdoba-Villarrubia",37.83663,-4.89643,90,640,"16-34","Asfalto","118.300","small_airport"],["LEEM","El Manantío",38.77751,-6.99112,223,802,"05-23","Tierra","123.325","small_airport"],["LEEV","E. Castellanos-Villacastín",40.78513,-4.4585,1120,1320,"12-30","Tierra compactada","123.500","small_airport"],["LEFM","Fuentemilanos",40.89067,-4.24133,1000,1000,"16-34","Asfalto","123.4","small_airport"],["LEGA","Base aérea Armilla",37.13537,-3.6357,701,1300,"18-36","Asfalto","121.825","medium_airport"],["LEGC","privado Altarejos-Guadalcanal",38.17362,-5.73897,580,1600,"15-33","Asfalto","","small_airport"],["LEGE","Girona-Costa Brava",41.90464,2.76177,143,2400,"02-20","Asfalto","120.9","large_airport"],["LEGR","F.G.L. Granada-Jaén",37.1878,-3.77503,567,2900,"09-27","Asfalto","120.625","medium_airport"],["LEGT","Base aérea Getafe",40.29567,-3.7217,619,2477,"04-22/05R-23L","Asfalto","127.1","medium_airport"],["LEGU","de Guadalupe",39.34418,-5.20118,417,1050,"06-24","Tierra","123.500","small_airport"],["LEGY","Garray",41.82182,-2.47862,1024,1380,"02-20/09-27","Asfalto","123.500","small_airport"],["LEHC","Huesca-Pirineos",42.07858,-0.3223,539,2100,"12-30/12R-30L","Asfalto","128.95","small_airport"],["LEIB","Ibiza",38.87358,1.37222,7,2809,"06-24","Asfalto","118.125","large_airport"],["LEIG","Igualada-Òdena",41.5856,1.65306,330,900,"16-34","Asfalto","123.175","small_airport"],["LEIZ","La Perdiz - Torre De Juan Abad",38.51331,-3.36755,839,1917,"10-28","Asfalto","118.825","small_airport"],["LEJR","Jerez",36.74537,-6.06087,28,2300,"02-20","Asfalto","128.5","medium_airport"],["LEJU","La Juliana",37.2967,-6.16235,47,925,"09-27","Asfalto","123.500","small_airport"],["LELA","La Calderera",38.74942,-3.51235,730,1420,"07-25","Asfalto","","small_airport"],["LELC","San Javier",37.78062,-0.81455,9,2320,"05R-23L/05R-23L/14-32","Asfalto","130.3","medium_airport"],["LELL","Sabadell",41.522,2.10438,148,1050,"13-31","Asfalto","123.5","medium_airport"],["LELN","León",42.59283,-5.65037,916,3000,"05-23/06-24","Asfalto","121.28","medium_airport"],["LERJ","Logroño-Agoncillo",42.45938,-2.31622,352,2200,"11-29","Asfalto","118.575","medium_airport"],["LELT","Lillo",39.71868,-3.3045,670,810,"12-30","Asfalto","123.375","small_airport"],["LEMD","Adolfo Suárez Madrid–Barajas",40.50075,-3.57467,609,4350,"14-32/14R-32L/18L-36R/18R-36L","ASP","127.5","large_airport"],["LEMF","Mafé - Gibraleón",37.3657,-6.92028,41,710,"12-30","Asfalto","123.500","small_airport"],["LEMG","Málaga-Costa del Sol",36.67775,-4.50213,16,3200,"12-30/13-31","ASP","118.455","large_airport"],["LEMH","Menorca",39.86225,4.2198,92,2550,"01-19/01L-19R/01R-19L","Asfalto","119.65","large_airport"],["LEMI","Internacional de la Región de Murcia",37.80285,-1.12488,196,3000,"05-23","ASPH","","large_airport"],["LEMO","Base aérea Moron",37.17333,-5.61528,87,3596,"02-20","Asfalto","120","medium_airport"],["LEMP","Los Martínez Del Puerto",37.83682,-1.09767,190,1300,"16-34","Asfalto","122.600","small_airport"],["LEMR","La Morgal",43.43083,-5.82833,180,890,"10-28","Asfalto","123.5","small_airport"],["LEMS","Manresa",41.76444,1.86222,276,730,"10-28","Asfalto","119.200","small_airport"],["LEMT","Casarrubios Del Monte",40.23625,-4.02425,626,900,"08-26","Asfalto","123.5","small_airport"],["LEMU","Muchamiel",38.4406,-0.47528,147,800,"30-12","Asfalto","123.5","small_airport"],["LEMX","La Mancha-Toledo",39.56413,-3.24937,669,1215,"10-28","Tierra","122.425","small_airport"],["LENA","Benabarre",42.02167,0.48333,757,786,"10-28","Asfalto","122.475","small_airport"],["LENE","La Caminera",38.66973,-3.30319,766,1520,"08-26","Hormigón","123.500","small_airport"],["LENN","La Centenera",38.11489,-4.11547,661,0,"","","","small_airport"],["LEOC","Ocaña",39.93852,-3.50005,733,1120,"11-29/17-35","Asfalto","122.6","small_airport"],["LEOS","de los Oteros",42.33306,-5.45194,801,1212,"26-08","Asfalto","123.5","small_airport"],["LEOT","Ontur",38.61432,-1.5289,670,800,"13-31","Tierra","123.500","small_airport"],["LEPA","Palma de Mallorca",39.5468,2.73587,8,3270,"06-24/06R-24L","Asfalto","118.95","large_airport"],["LEPI","Casas de los Pinos",39.2987,-2.37617,722,825,"12-30","Asfalto","123.5","small_airport"],["LEPP","Pamplona",42.77045,-1.64647,459,2405,"03-21/15-33","Asfalto","118.2","medium_airport"],["LEPR","Palma del Río",37.7155,-5.21447,70,850,"07-25","Asfalto","","small_airport"],["LE128","Los Pozuelos de Calatrava",38.91168,-4.18973,636,1020,"14-32/16-34","ASP","","small_airport"],["LERE","Requena El Rebollar",39.4748,-1.0355,713,900,"12-30","Asfalto","120.1","small_airport"],["LERI","Base aérea Alcantarilla",37.95253,-1.23095,76,938,"07-25","Asfalto","118.1","medium_airport"],["LERL","Internacional de Ciudad Real",38.85648,-3.96994,646,4000,"10-28","Asfalto","126.100","medium_airport"],["LERM","Robledillo De Mohernando",40.8665,-3.24592,944,950,"01-19","Asfalto","123.325","small_airport"],["LERO","Rozas",43.11105,-7.47793,440,1200,"04-22","Asfalto","123.500","small_airport"],["LERP","de Herrera de Pisuerga",42.59457,-4.28762,900,430,"05-23/09-27","Tierra","123.45","small_airport"],["LERS","Reus",41.14738,1.16437,71,2459,"07-25/12-30","Asfalto","118.15","large_airport"],["LERT","Base Naval de Rota",36.64533,-6.35133,27,3690,"10-28","Asfalto","672.15","medium_airport"],["LESA","Salamanca",40.95205,-5.50053,791,2513,"03-21/08-26","Asfalto","124.4","medium_airport"],["LESB","Son Bonet",39.60038,2.70445,47,1299,"05-23","Asfalto","119.4","small_airport"],["LESE","San Enrique",38.7319,-4.31285,680,1500,"11-29","Tierra","","small_airport"],["LESL","Sant Lluis",39.86533,4.25333,91,2350,"02-20","Asfalto","123.5","small_airport"],["LESO","San Sebastián",43.35563,-1.79225,5,1290,"04-22","Asfalto","119.85","medium_airport"],["LESS","Sotos",40.20458,-2.14262,914,600,"16-34","Asfalto","123.500","small_airport"],["LEST","Santiago-Rosalía de Castro",42.89583,-8.41488,370,3170,"17-35","Asfalto","118.2","large_airport"],["LESU","Pirineus - la Seu d'Urgel",42.34017,1.40978,802,1267,"03-21","Asfalto","122.205","medium_airport"],["LETC","Matilla De Los Caños",41.53202,-4.92285,700,1000,"07-25","Asfalto","123.175","small_airport"],["LETE","Morante",39.03758,-6.68873,215,820,"13-31","Tierra","","small_airport"],["LETF","Tomás Fernández Espada",36.87305,-5.64773,112,585,"06-24","Asfalto","122.475","small_airport"],["LETI","El Tietar",40.24928,-4.78785,430,985,"04-22/05L-23R","Asfalto","129.975","small_airport"],["LETL","Teruel",40.40978,-1.21747,1026,2825,"18-36","Asfalto","122.675","medium_airport"],["LETO","Base aérea Madrid–Torrejón",40.49178,-3.44838,618,3658,"04-22","Asfalto","118.4","medium_airport"],["LETP","Santo Tome Del Puerto",41.20312,-3.59047,1100,600,"12-30","Asfalto","123.550","small_airport"],["LETZ","Torozos",41.78632,-4.86362,847,930,"09-27","Tierra","","small_airport"],["LEVB","El Carrascal",41.82308,-4.89637,850,920,"05-23","Asfalto","","small_airport"],["LEVC","Valencia",39.48938,-0.482,73,3215,"04-22/12-30","Asfalto","120.1","large_airport"],["LEVD","Valladolid",41.70733,-4.85175,846,3005,"05-23/15-33","Asfalto","122.2","medium_airport"],["LEVE","Virgen de La Estrella",38.419,-6.35417,560,310,"06-24","Tierra","130.125","small_airport"],["LEVF","Villaframil",43.5525,-7.08778,15,1000,"08-26","Asfalto","123.500","small_airport"],["LEVT","Vitoria",42.88388,-2.72408,513,3500,"04-22","Asfalto","121.8","medium_airport"],["LEVX","Vigo",42.225,-8.62975,261,2385,"01-19","Asfalto","120.2","medium_airport"],["LEXJ","Seve Ballesteros-Santander",43.42675,-3.82253,5,2320,"11-29","Asfalto","118.375","medium_airport"],["LEZG","Zaragoza",41.66255,-1.02488,263,3718,"12-30/12R-30L","ASP","119.3","large_airport"],["LEZL","de Sevilla",37.41847,-5.8932,34,3362,"09-27","Asfalto","125.8","large_airport"],["LE080","Villanueva de Sigena",41.7274,-0.01698,188,338,"12-30","Tierra","","small_airport"],["LE082","Aren",42.27868,0.74177,615,200,"04-22","Tierra compactada","","small_airport"],["LECJ","Castejón de Monegros (forestal)",41.60945,-0.21868,452,750,"12-30","Tierra compactada","","small_airport"],["LE084","Cogullada",41.6877,-0.85315,205,700,"29-11","Asfalto","121.700","small_airport"],["LE086","Alerre",42.16892,-0.47695,500,250,"10-28","Tierra","","small_airport"],["LE147","Madridejos (Fumigación)",39.40092,-3.57758,710,1000,"08-26","Tierra","","small_airport"],["LE148","Urda (Fumigacion)",39.40815,-3.82008,0,550,"04-22","Tierra","","small_airport"],["LEAO","Almagro-FAMET militar",38.95395,-3.74195,630,0,"","","126.100","small_airport"],["LE297","Castelló de Rugat",38.8848,-0.3735,300,200,"09-27","Tierra","","small_airport"],["LE380","Grávalos -F PL%",42.14067,-2.0515,900,800,"14-32","Tierra","","small_airport"]];</script>
 <script>/* EFIS · motor de actitud y navegación
@@ -190,23 +197,25 @@ const AH = (() => {
       const w = [gyroDeg[0] * D2R - S.bias[0], gyroDeg[1] * D2R - S.bias[1], gyroDeg[2] * D2R - S.bias[2]];
       // aceleración del avión que no es gravedad: centrípeta (ω × v) y cambio de velocidad sobre la trayectoria
       let f = acc;
-      if (S.mounted && S.gs > 3) {
-        const vD = v3.scale(S.fwd, S.gs);
-        f = v3.sub(v3.sub(acc, v3.cross(w, vD)), v3.scale(S.fwd, S.along));
-      }
+      if (S.mounted && S.gs > 2) f = v3.sub(f, v3.scale(S.fwd, S.along));      // aceleración sobre la trayectoria
+      if (S.mounted && S.gs > 8) f = v3.sub(f, v3.cross(w, v3.scale(S.fwd, S.gs))); // centrípeta en virajes
       const fn = v3.norm(f);
       // confianza en el acelerómetro: baja si la fuerza no se parece a 1 g (tirones, turbulencia)
       const dev = Math.abs(fn - G) / G;
       S.accTrust = dev < 0.06 ? 1 : dev < 0.2 ? (0.2 - dev) / 0.14 : 0;
       // girando (sin GPS no se puede quitar la centrípeta): casi no se corrige con el acelerómetro mientras dura el giro
       const giro = Math.abs(v3.dot(w, qrotInv(S.q, [0, 0, 1]))) * R2D;
-      const sinGps = !(S.mounted && S.gs > 3);
+      const sinGps = !(S.mounted && S.gs > 8);
       const girando = giro > 1.0 || Math.abs(S.roll) > 6;
       S.turnHold = sinGps && girando ? Math.min(1, (S.turnHold || 0) + dt / 0.3) : Math.max(0, (S.turnHold || 0) - dt / 8);
       // ganancia: rápida justo después de arrancar o recolocar; luego lenta, y aún más lenta en movimiento,
       // para que las aceleraciones (carrera de despegue, frenadas, turbulencia) no inclinen el horizonte
       S.tInit = (S.tInit || 0) + dt;
-      const base = S.tInit < 3 ? S.kp : S.gs > 3 ? 0.08 : 0.3;
+      // quieto (en tierra, sin girar y con 1 g exacto): no hay aceleraciones, se puede corregir con fuerza
+      const wDeg = v3.norm(w) * R2D;
+      S.stillT = wDeg < 2 && dev < 0.03 && S.gs < 3 ? (S.stillT || 0) + dt : 0;
+      const quieto = S.stillT > 1;
+      const base = S.tInit < 3 ? S.kp : quieto ? 0.6 : S.gs > 8 ? 0.08 : 0.3;
       const kp = base * S.accTrust * (1 - 0.995 * (S.turnHold || 0));
       let corr = [0, 0, 0];
       if (fn > 0.1 && kp > 0) {
@@ -215,7 +224,7 @@ const AH = (() => {
         // un cambio real de actitud siempre lo ve el giróscopo; si el acelerómetro "se inclina" mucho
         // sin que el giróscopo gire, es una aceleración (despegue, frenada, ráfaga): casi no se le hace caso
         const errG = Math.asin(Math.min(1, v3.norm(e))) * R2D;
-        const gate = S.tInit < 3 ? 1 : errG < 3 ? 1 : errG < 8 ? 0.3 : 0.08;
+        const gate = S.tInit < 3 || quieto ? 1 : errG < 3 ? 1 : errG < 8 ? 0.3 : 0.08;
         corr = v3.scale(e, kp * gate);
         S.bias = v3.sub(S.bias, v3.scale(e, S.ki * S.accTrust * (1 - (S.turnHold || 0)) * dt));
       }
@@ -335,9 +344,10 @@ const ah = AH.create();
 const DEF = {spd:'kt', alt:'ft', vs:'fpm', dist:'NM', tema:'dia', varm:2, slave:'gps', dest:'auto', sel:0,
   wdir:null, wspd:null, altOff:0, arcos:false, vs0:45, vfe:85, vno:110, vne:140, inst:0,
   inm:'auto', navMode:'GPS', navSt:null, obs:0, route:null, cdiNM:2,
-  al:{on:true, bank:45, pup:20, pdn:-15, vs:-1500, gps:true, ruta:true, lleg:true, altMin:null}};
+  al:{on:true, bank:60, pup:null, pdn:null, vs:null, gps:true, ruta:true, lleg:true, altMin:null, sonTodo:false}, alVer:2};
 let C = Object.assign({}, DEF);
 try { Object.assign(C, JSON.parse(localStorage.getItem('efis_cfg') || '{}')); } catch (e) {}
+if ((C.alVer || 1) < 2) { C.al = Object.assign({}, DEF.al); C.alVer = 2; } // nuevos valores de las alarmas
 const save = () => { try { localStorage.setItem('efis_cfg', JSON.stringify(C)); } catch (e) {} };
 
 /* ---------- unidades ---------- */
@@ -390,11 +400,11 @@ function marco(svg) {
   el('circle', {cx: 500, cy: 500, r: 425, fill: '#000'}, b);
   return b;
 }
-function marcoFin(svg, b, knobFn, kx = 885, ky = 885) {
+function marcoFin(svg, b, knobFn, kx = 885, ky = 885, tapFn) {
   if (kx !== 500) el('rect', {x: 395, y: 928, width: 210, height: 40, rx: 6, fill: '#2a2d31'}, b);
   if (kx !== 500) txt(500, 955, 'AEROCLUB ANOIA', {'text-anchor': 'middle', 'font-size': 20, fill: '#80858c', 'font-weight': 700, 'letter-spacing': 2, 'font-family': 'Arial,sans-serif'}, b);
   const k = el('g', {style: 'cursor:pointer', 'data-int': 1}, svg); mando(k, kx, ky, 72);
-  if (knobFn) knobDrag(k, svg, knobFn);
+  if (knobFn) knobDrag(k, svg, knobFn, tapFn);
   return k;
 }
 
@@ -512,7 +522,7 @@ function buildAI() {
   el('line', {x1: 500 - dx + 4, y1: yc, x2: 500 + dx - 4, y2: yc, stroke: '#141618', 'stroke-width': 8}, fal);
   el('line', {x1: 500 - dx + 14, y1: yc + 9, x2: 500 + dx - 14, y2: yc + 9, stroke: '#5c6066', 'stroke-width': 2.5, 'stroke-opacity': .7}, fal);
   tornillo(fal, 885, 885, 40);
-  AI.knob = marcoFin(svg, b, d => { ah.S.pitchTrim = Math.max(-10, Math.min(10, ah.S.pitchTrim + d / 4)); }, 500, 850);
+  AI.knob = marcoFin(svg, b, d => { ah.S.pitchTrim = Math.max(-10, Math.min(10, ah.S.pitchTrim + d / 4)); }, 500, 850, () => abrirCal());
 }
 function drawAI() {
   const r = ah.S.roll, p = ah.S.pitch, off = Math.max(-40, Math.min(40, p)) * AI.ppd;
@@ -763,12 +773,17 @@ function drawNAV() {
 }
 
 /* ---------- mando giratorio: arrastrar o tocar a izq./dcha. ---------- */
-function knobDrag(g, svg, fn) {
-  let x0 = null, acc = 0;
+function knobDrag(g, svg, fn, tapFn) {
+  let x0 = null, acc = 0, lp = 0;
   const pt = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 1000; };
-  g.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; acc = 0; g.setPointerCapture(e.pointerId); g._t = Date.now(); g._px = pt(e); });
-  g.addEventListener('pointermove', e => { if (x0 == null) return; const d = (e.clientX - x0) / 6; x0 = e.clientX; acc += Math.abs(d); fn(d); });
-  g.addEventListener('pointerup', e => { if (x0 != null && acc < 2) { const bb = g.getBBox(); const cx = bb.x + bb.width / 2; fn(g._px < cx ? -1 : 1); } x0 = null; });
+  const ring = g.querySelector('circle:nth-of-type(2)');
+  const largo = () => { lp = 0; x0 = null; if (ring) ring.setAttribute('stroke', '#6b7077'); if (navigator.vibrate) navigator.vibrate(60); abrirCal(); };
+  g.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; acc = 0; g.setPointerCapture(e.pointerId); g._px = pt(e);
+    if (ring) ring.setAttribute('stroke', '#3fa0ff'); clearTimeout(lp); lp = setTimeout(largo, 900); });
+  g.addEventListener('pointermove', e => { if (x0 == null) return; const d = (e.clientX - x0) / 6; x0 = e.clientX; acc += Math.abs(d); if (acc > 3) clearTimeout(lp); fn(d); });
+  g.addEventListener('pointerup', e => { clearTimeout(lp); if (ring) ring.setAttribute('stroke', '#6b7077');
+    if (x0 != null && acc < 2) { if (tapFn) tapFn(); else { const bb = g.getBBox(); const cx = bb.x + bb.width / 2; fn(g._px < cx ? -1 : 1); } } x0 = null; });
+  g.addEventListener('pointercancel', () => { clearTimeout(lp); x0 = null; if (ring) ring.setAttribute('stroke', '#6b7077'); });
 }
 
 /* ---------- navegación ---------- */
@@ -827,8 +842,13 @@ function lectura() {
   $('stS').className = 'st ' + (F.demo ? 'demo' : sOk ? 'ok' : 'ko'); $('stS').textContent = F.demo ? 'DEMO' : 'SENSORES';
   $('stG').className = 'st ' + (F.demo ? 'demo' : g ? 'ok' : 'ko');
 }
+function orientacion() {
+  const vertical = innerHeight > innerWidth;
+  const pide = C.inst === 2 && vertical;
+  $('girar').hidden = !pide; $('svgEFIS').style.visibility = pide ? 'hidden' : '';
+}
 function mostrar(i) {
-  C.inst = (i + 4) % 4; save();
+  C.inst = (i + 4) % 4; save(); setTimeout(orientacion, 0);
   ['svgHSI', 'svgAI', 'svgEFIS', 'svgNAV'].forEach((id, k) => $(id).style.display = k === C.inst ? '' : 'none');
   document.body.dataset.inst = C.inst; lectura();
 }
@@ -864,6 +884,13 @@ function onMotion(e) {
   }
   if (calib.on) { calib.n++; calib.g = calib.g.map((v, k) => v + g[k]); calib.a = calib.a.map((v, k) => v + acc[k]); }
   ah.step(g, acc, dt); F.sensT = Date.now();
+  // tras girar la pantalla, en cuanto el móvil esté quieto en tierra se afina "arriba" con la gravedad
+  if (DG.afinar && (ah.S.stillT || 0) > 2 && F.gs < 3) {
+    const v3 = AH.v3, up = v3.unit(v3.scale(acc, ah.S.accSign)); let fw = ah.S.fwd;
+    fw = v3.unit(v3.sub(fw, v3.scale(up, v3.dot(fw, up))));
+    ah.S.up = up; ah.S.fwd = fw; ah.S.right = v3.unit(v3.cross(fw, up)); DG.afinar = false;
+    const h = ah.S.hdg; ah.init(up); ah.step([0, 0, 0], acc, 0.02); if (isFinite(h)) ah.setHeading(h);
+  }
   // 2) vigilancia: si el móvil lleva 2 s quieto y el horizonte no coincide con la gravedad, se recoloca
   // (solo errores grandes: una aceleración en tierra inclina la gravedad aparente como mucho 15-17°)
   DG.quieto = gm < 3 && Math.abs(am - 9.8) < 0.4 && F.gs < 2 ? DG.quieto + dt : 0;
@@ -872,6 +899,23 @@ function onMotion(e) {
     const err = Math.acos(Math.max(-1, Math.min(1, AH.v3.dot(f, u)))) * R2D;
     if (err > 25) { reiniciarActitud(acc); DG.quieto = 0; }
   }
+}
+const ejes = [];   // historial de los ejes del avión en tierra (para cuando se gira la pantalla)
+setInterval(() => { if (!ah.S.ok || !ah.S.mounted) return; ejes.push([Date.now(), AH.qrot(ah.S.q, ah.S.fwd), AH.qrot(ah.S.q, ah.S.up)]); while (ejes.length > 24) ejes.shift(); }, 250);
+function pantallaGirada() {
+  if (F.demo || !ah.S.mounted || !ejes.length) return;
+  const old = ejes.find(e => Date.now() - e[0] < 3500) || ejes[0];   // de antes de empezar a girar el móvil
+  const v3 = AH.v3; let up = v3.unit(AH.qrotInv(ah.S.q, old[2])), fw = AH.qrotInv(ah.S.q, old[1]);
+  fw = v3.unit(v3.sub(fw, v3.scale(up, v3.dot(fw, up))));
+  ah.S.fwd = fw; ah.S.up = up; ah.S.right = v3.unit(v3.cross(fw, up)); ejes.length = 0; DG.afinar = true;
+  toast('Móvil girado: posición actualizada. Si no queda bien, pulsa Calibrar.');
+}
+if (screen.orientation) screen.orientation.addEventListener('change', pantallaGirada); else addEventListener('orientationchange', pantallaGirada);
+// en tierra y quieto, con el horizonte muy torcido: seguramente se ha cambiado el móvil de sitio
+function avisoMontaje() {
+  const b = $('recal'); if (!b) return;
+  const S = ah.S, raro = !F.demo && S.mounted && F.gs < 3 && (S.stillT || 0) > 3 && (Math.abs(S.pitch) > 20 || Math.abs(S.roll) > 20);
+  b.hidden = !raro;
 }
 function reiniciarActitud(acc) {
   const h = ah.S.hdg; ah.init(AH.v3.scale(acc, ah.S.accSign)); ah.step([0, 0, 0], acc, 0.02);
@@ -899,7 +943,8 @@ function onGps(pos) {
     if (dt > 0.2 && dt < 10) { if (gs == null || !isFinite(gs)) gs = d / dt; if ((trk == null || !isFinite(trk)) && d > 8) trk = b; }
   }
   F.lat = c.latitude; F.lon = c.longitude; F.acc = c.accuracy; F.gpsT = t;
-  F.gs = isFinite(gs) ? gs : 0; if (isFinite(trk)) F.trk = trk;
+  const malo = !(c.accuracy < 30);
+  F.gs = isFinite(gs) && !malo ? gs : 0; if (isFinite(trk) && !malo && F.gs > 2) F.trk = trk;
   if (c.altitude != null) { F.alt = c.altitude + (C.altOff || 0); altHist.push([t, F.alt]); }
   while (altHist.length && t - altHist[0][0] > 6000) altHist.shift();
   if (altHist.length > 2) { // pendiente por mínimos cuadrados
@@ -917,7 +962,7 @@ async function pedirPermisos() {
   window.addEventListener('deviceorientation', e => { if (!orient || !orient.absolute) onOrient(e); });
   if (navigator.geolocation) navigator.geolocation.watchPosition(onGps, () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
   pantallaEncendida();
-  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+
 }
 let wake = null;
 async function pantallaEncendida() { try { if ('wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); } } catch (e) {} }
@@ -925,7 +970,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------- calibración ---------- */
 const calib = {on: false, n: 0, g: [0, 0, 0], a: [0, 0, 0]};
-function abrirCal() { $('calDlg').hidden = false; $('calMsg').textContent = 'Pon el móvil en su soporte, con el avión nivelado y parado. No lo toques durante 3 segundos.'; }
+function abrirCal() { $('calDlg').hidden = false; $('calMsg').innerHTML = 'Pon el móvil <b>en la posición en la que lo vas a usar</b> (lo normal es vertical, mirando hacia ti), con el avión nivelado y parado. No lo toques durante 3 segundos.'; }
 function calibrar() {
   if (F.demo) { $('calDlg').hidden = true; return; }
   calib.on = true; calib.n = 0; calib.g = [0, 0, 0]; calib.a = [0, 0, 0];
@@ -985,8 +1030,9 @@ const AL = {};   // estado de cada alarma: {on, t}
 function alarma(id, activa, nivel, texto, repetir) {
   const a = AL[id] || (AL[id] = {on: false, t: 0});
   const now = Date.now();
-  if (activa && !a.on) { a.on = true; a.t = now; SON[nivel](); }
-  else if (activa && repetir && now - a.t > repetir) { a.t = now; SON[nivel](); }
+  const suena = nivel === 'peligro' || C.al.sonTodo;
+  if (activa && !a.on) { a.on = true; a.t = now; if (suena) SON[nivel](); }
+  else if (activa && repetir && now - a.t > repetir) { a.t = now; if (suena) SON[nivel](); }
   else if (!activa) a.on = false;
   a.nivel = nivel; a.texto = texto;
 }
@@ -995,12 +1041,12 @@ function alarmas(now) {
   if (A.on) {
     const S = ah.S, g = F.gpsT && Date.now() - F.gpsT < 10000, sens = F.demo || (F.sensT && Date.now() - F.sensT < 2000);
     const hyst = (id, v, lim) => AL[id] && AL[id].on ? v > lim - 5 : v > lim;
-    const act = F.demo || S.mounted;
+    const act = F.demo || (S.mounted && F.gs > 8);
     alarma('bank', act && hyst('bank', Math.abs(S.roll), A.bank), 'peligro', `ALABEO ${Math.abs(Math.round(S.roll))}°`, 2500);
-    alarma('pup', act && hyst('pup', S.pitch, A.pup), 'peligro', `MORRO ARRIBA ${Math.round(S.pitch)}°`, 2500);
-    alarma('pdn', act && hyst('pdn', -S.pitch, -A.pdn), 'peligro', `MORRO ABAJO ${Math.round(S.pitch)}°`, 2500);
+    alarma('pup', act && A.pup != null && hyst('pup', S.pitch, A.pup), 'peligro', `MORRO ARRIBA ${Math.round(S.pitch)}°`, 2500);
+    alarma('pdn', act && A.pdn != null && hyst('pdn', -S.pitch, -A.pdn), 'peligro', `MORRO ABAJO ${Math.round(S.pitch)}°`, 2500);
     const vsF = F.vs * 196.85;
-    alarma('vs', (g || F.demo) && (AL.vs && AL.vs.on ? vsF < A.vs + 200 : vsF < A.vs), 'aviso', `DESCENSO ${Math.round(cv('vs', F.vs))} ${ul('vs')}`, 6000);
+    alarma('vs', A.vs != null && (g || F.demo) && (AL.vs && AL.vs.on ? vsF < A.vs + 200 : vsF < A.vs), 'aviso', `DESCENSO ${Math.round(cv('vs', F.vs))} ${ul('vs')}`, 6000);
     if (A.altMin != null && isFinite(F.alt)) alarma('alt', F.alt * 3.28084 < A.altMin && F.gs > 15, 'aviso', `ALTITUD MÍNIMA ${Math.round(cv('alt', F.alt))} ${ul('alt')}`, 8000);
     alarma('gps', A.gps && !F.demo && !g, 'aviso', 'SIN GPS', 30000);
     alarma('sens', !sens, 'aviso', 'SIN SENSORES', 30000);
@@ -1027,13 +1073,14 @@ function frame(now) {
   if (F.demo) demoStep(now);
   if (C.inst === 0) drawHSI(); else if (C.inst === 1) drawAI(); else if (C.inst === 2) drawEFIS(); else drawNAV();
   alarmas(now);
-  if (now - lastRead > 250) { lectura(); diagnostico(); lastRead = now; }
+  if (now - lastRead > 250) { lectura(); diagnostico(); avisoMontaje(); lastRead = now; }
   requestAnimationFrame(frame);
 }
 
 /* ---------- ajustes (panel) ---------- */
 function panel() {
-  const sel = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(C[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const val = k => k === 'alOn' ? C.al.on : k === 'sonTodo' ? C.al.sonTodo : k === 'demo' ? F.demo : C[k];
+  const sel = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(val(k)) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const c = cercanos(12);
   $('cfg').innerHTML = `
   <h3>Unidades</h3>
@@ -1066,9 +1113,12 @@ function panel() {
   <input type="file" id="dbFile" accept=".csv,.txt" hidden>
   <p class="note">Formato: <code>tipo;ident;nombre;latitud;longitud;frecuencia</code> (VOR, NDB o AD). Coordenadas en decimal, 41°31'12"N o 413112N.</p>
   <h3>Alarmas</h3>
-  ${sel('alOn', [[true, '🔔 Activadas'], [false, '🔕 Desactivadas']])}
-  <div class="row small"><label>Alabeo máx. °</label><input data-al="bank" value="${C.al.bank}"><label>Morro arriba °</label><input data-al="pup" value="${C.al.pup}"></div>
-  <div class="row small"><label>Morro abajo °</label><input data-al="pdn" value="${C.al.pdn}"><label>Descenso ft/min</label><input data-al="vs" value="${C.al.vs}"></div>
+  ${sel('alOn', [[true, '🔔 Activadas'], [false, '🔕 Desactivadas']]).replace('data-k="alOn">', 'data-k="alOn">')}
+  <div class="row small"><label>Alabeo máx. ° (suena)</label><input data-al="bank" value="${C.al.bank}"></div>
+  <p class="note">Las demás alarmas están desactivadas si se dejan vacías. Solo el alabeo suena; el resto se ve en la franja de color.</p>
+  <div class="row small"><label>Morro arriba °</label><input data-al="pup" value="${C.al.pup ?? ''}" placeholder="no"><label>Morro abajo °</label><input data-al="pdn" value="${C.al.pdn ?? ''}" placeholder="no"></div>
+  <div class="row small"><label>Descenso ft/min</label><input data-al="vs" value="${C.al.vs ?? ''}" placeholder="no"></div>
+  <label>Sonido también en los avisos (GPS, ruta, llegada…)</label>${sel('sonTodo', [[false, 'No'], [true, 'Sí']])}
   <div class="row small"><label>Altitud mínima ft (vacío = no)</label><input data-al="altMin" value="${C.al.altMin ?? ''}"></div>
   <div class="row"><button id="alT" style="flex:1">Probar sonidos</button></div>
   <h3>Calibración</h3>
@@ -1084,7 +1134,7 @@ function panel() {
   <button class="done" id="cfgOk">Hecho</button>`;
   $('cfg').querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false;
-    if (k === 'demo') { F.demo = v; demoT0 = performance.now(); } else if (k === 'alOn') { C.al.on = v; save(); } else { C[k] = v; save(); }
+    if (k === 'demo') { F.demo = v; demoT0 = performance.now(); } else if (k === 'alOn') { C.al.on = v; save(); } else if (k === 'sonTodo') { C.al.sonTodo = v; save(); } else { C[k] = v; save(); }
     if (k === 'slave') ah.S.slave = v; if (k === 'tema') tema(); if (k === 'inm') modoPantalla(); if (k === 'vs') buildVsScale(); if (k === 'arcos' || k === 'spd') buildBands();
     panel();
   }));
@@ -1140,7 +1190,7 @@ function modoPantalla() {
 function verMenus(on) {
   if (!document.body.classList.contains('inm')) return;
   document.body.classList.toggle('ui', on); clearTimeout(uiT);
-  if (on) uiT = setTimeout(() => { if ($('cfgWrap').hidden) document.body.classList.remove('ui'); }, 5000);
+  if (on) uiT = setTimeout(() => { if ($('cfgWrap').hidden) document.body.classList.remove('ui'); }, 10000);
 }
 function gestos() {
   const st = $('stage'); let p0 = null;
@@ -1152,7 +1202,7 @@ function gestos() {
   });
   st.addEventListener('pointercancel', () => p0 = null);
   ['top', 'bot'].forEach(c => document.querySelector('.' + c).addEventListener('pointerdown', () => verMenus(true)));
-  addEventListener('resize', modoPantalla);
+  addEventListener('resize', () => { modoPantalla(); orientacion(); });
 }
 function cambiar(d) {
   const st = $('stage'); st.classList.remove('izq', 'dch'); void st.offsetWidth;
@@ -1166,7 +1216,10 @@ function init() {
   $('prev').onclick = () => cambiar(-1); $('next').onclick = () => cambiar(1); modoPantalla();
   gestos();
   $('gear').onclick = abrirPanel; $('cfgWrap').addEventListener('click', e => { if (e.target.id === 'cfgWrap') cerrarPanel(); });
-  $('calGo').onclick = () => { calibrar(); pista(); }; $('calNo').onclick = () => $('calDlg').hidden = true;
+  $('calGo').onclick = () => { calibrar(); pista(); };
+  $('recalB').onclick = () => { $('recal').hidden = true; abrirCal(); }; $('calNo').onclick = () => $('calDlg').hidden = true;
+  $('fs').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); try { await screen.orientation.lock(C.inst === 2 ? 'landscape' : 'any'); } catch (e) {} } } catch (e) { toast('Este móvil no permite pantalla completa desde aquí'); } };
+  if (!document.documentElement.requestFullscreen) $('fs').hidden = true;
   $('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? '🔕' : '🔔'; audioOn(); };
   document.addEventListener('pointerdown', audioOn, {once: true});
   $('go').onclick = async () => { audioOn(); F.started = true; $('start').hidden = true; await pedirPermisos(); abrirCal(); };

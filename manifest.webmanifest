@@ -4,7 +4,7 @@
   "description": "Instrumentos de respaldo: girodireccional, horizonte, EFIS y VOR·ADF·DME. Funciona sin conexión.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#000000",
