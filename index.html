@@ -590,8 +590,11 @@ function buildHSI() {
   HSI.ws = txt(338, 462, '--', Object.assign({'font-size': 44, fill: '#2f6bff', 'text-anchor': 'middle'}, f), svg);
   txt(662, 362, 'SEL', Object.assign({'font-size': 44, fill: '#3fd7f2', 'text-anchor': 'middle'}, f), svg);
   HSI.sel = txt(662, 412, '000°', Object.assign({'font-size': 44, fill: '#3fd7f2', 'text-anchor': 'middle'}, f), svg);
-  txt(500, 492, 'HDG', Object.assign({'font-size': 44, fill: '#fff', 'text-anchor': 'middle'}, f), svg);
-  HSI.hdg = txt(500, 545, '000°', Object.assign({'font-size': 48, fill: '#fff', 'text-anchor': 'middle'}, f), svg);
+  // HDG y su valor con sombra negra (no se pisan con el avión); cifras alineadas bajo las letras y el grado a la derecha
+  const sombra = {stroke: '#000', 'stroke-width': 14, 'paint-order': 'stroke', 'stroke-linejoin': 'round'};
+  txt(500, 492, 'HDG', Object.assign({'font-size': 46, fill: '#fff', 'text-anchor': 'middle'}, f, sombra), svg);
+  HSI.hdg = txt(500, 546, '000', Object.assign({'font-size': 46, fill: '#fff', 'text-anchor': 'middle'}, f, sombra), svg);
+  txt(542, 530, '°', Object.assign({'font-size': 38, fill: '#fff', 'text-anchor': 'start'}, f, sombra), svg);
   txt(352, 622, 'To:', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
   HSI.to = txt(352, 672, '----', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
   HSI.du = txt(648, 622, 'NM', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
@@ -603,7 +606,7 @@ function drawHSI() {
   const h = magHdg();
   HSI.card.setAttribute('transform', `rotate(${(-h).toFixed(2)} 500 500)`);
   HSI.bug.setAttribute('transform', `translate(500 500) rotate(${C.sel})`);
-  HSI.hdg.textContent = pad3(h) + '°'; HSI.sel.textContent = pad3(C.sel) + '°';
+  HSI.hdg.textContent = pad3(h); HSI.sel.textContent = pad3(C.sel) + '°';
   if (C.wdir != null && C.wspd != null) {
     HSI.wd.textContent = pad3(C.wdir) + '°'; HSI.ws.textContent = Math.round(cv('spd', C.wspd / 1.943844));
     HSI.wnd.setAttribute('transform', `translate(500 500) rotate(${C.wdir + 180})`); HSI.wnd.style.display = '';
