@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>EFIS · Aeroclub Anoia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EFIS"><meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f12;color:#e8edf3;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;user-select:none}
+body[data-tema="dia"]{background:#e9eef4;color:#14202e}
+.app{display:flex;flex-direction:column;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#14202e;color:#fff}
+.top b{font-size:17px;letter-spacing:.5px}.top .sp{flex:1}
+.st{font-size:11px;font-weight:800;letter-spacing:.5px;padding:3px 8px;border-radius:99px;border:1px solid}
+.st.ok{color:#4ade80;border-color:#4ade8066}.st.ko{color:#f87171;border-color:#f8717166}.st.demo{color:#fbbf24;border-color:#fbbf2466}
+.ib{border:1px solid #ffffff44;background:none;color:#fff;border-radius:10px;width:40px;height:36px;font-size:19px;cursor:pointer}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+#stage svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block}
+body[data-tema="noche"] #stage svg{filter:brightness(.78)}
+.bot{padding:6px 10px 10px}
+.nav{display:flex;align-items:center;gap:8px}
+.nav button{flex:0 0 auto;width:54px;height:54px;border-radius:14px;border:1px solid #ffffff2a;background:#1b2430;color:#fff;font-size:26px;cursor:pointer}
+body[data-tema="dia"] .nav button{background:#fff;color:#14202e;border-color:#c8d9ee}
+.nav .mid{flex:1;text-align:center}
+#iname{font-weight:800;font-size:15px}
+#dots{display:flex;gap:6px;justify-content:center;margin-top:4px}#dots i{width:8px;height:8px;border-radius:50%;background:#ffffff33}#dots i.on{background:#3fa0ff}
+body[data-tema="dia"] #dots i{background:#c8d9ee}body[data-tema="dia"] #dots i.on{background:#1f63b8}
+#read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.rd{background:#151c25;border:1px solid #ffffff1c;border-radius:12px;padding:6px 8px;min-width:0}
+body[data-tema="dia"] .rd{background:#fff;border-color:#c8d9ee}
+.rd span{display:block;font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd b{display:block;font:700 clamp(16px,4.6vw,28px)/1.15 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.rd small{display:block;font-size:10.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* paneles */
+.ov{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:#141b24;color:#e8edf3;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 24px}
+body[data-tema="dia"] .sheet{background:#fff;color:#14202e}
+.sheet h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;opacity:.75}
+.sheet label{display:block;font-size:12px;opacity:.75;margin:6px 0 3px}
+.seg{display:flex;border:1px solid #ffffff2a;border-radius:10px;overflow:hidden}
+body[data-tema="dia"] .seg{border-color:#c8d9ee}
+.seg button{flex:1;border:0;background:transparent;color:inherit;padding:9px 4px;font:600 14px inherit;cursor:pointer}
+.seg button.on{background:#1f63b8;color:#fff}
+.row{display:flex;gap:6px;align-items:center;margin-top:6px}.row label{flex:1;margin:0}
+.row input,.sheet select,.row button{font:600 15px inherit;padding:9px 10px;border-radius:10px;border:1px solid #ffffff2a;background:#0d1117;color:inherit;min-width:0}
+body[data-tema="dia"] .row input,body[data-tema="dia"] .sheet select,body[data-tema="dia"] .row button{background:#f6f9fc;border-color:#c8d9ee}
+.row input{flex:1;width:0}.sheet select{width:100%}.row button{cursor:pointer;flex:0 0 auto}
+.row.small input{font-size:13px}
+.note{font-size:12px;opacity:.7;margin:6px 0}
+.done{margin-top:16px;width:100%;padding:12px;border-radius:12px;border:0;background:#1f63b8;color:#fff;font:700 16px inherit;cursor:pointer}
+#start{align-items:center;background:#0d0f12}
+#start .sheet{border-radius:18px;max-width:460px;margin:12px}
+#start h2{margin:0 0 6px}
+.warn{background:#3b1d0a;border:1px solid #f59e0b77;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+body[data-tema="dia"] .warn{background:#fff7e6;color:#7a4a00}
+#start ul{margin:6px 0;padding-left:18px;font-size:13.5px}
+#calDlg{align-items:center}#calDlg .sheet{border-radius:18px;max-width:420px;margin:12px;text-align:center}
+#calMsg{font-size:16px;min-height:48px;margin:10px 0}
+.alarm{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;padding:6px 10px;font:800 15px/1.2 system-ui,sans-serif;letter-spacing:.5px;animation:parp 1s steps(2) infinite}
+.alarm.peligro{background:#c81e1e;color:#fff}.alarm.aviso{background:#f59e0b;color:#1a1a1a;animation:none}.alarm.info{background:#16a34a;color:#fff;animation:none}
+@keyframes parp{50%{opacity:.55}}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;z-index:30}
+@media (orientation:landscape) and (min-width:900px){
+  body:not(.inm) .app{flex-direction:row;flex-wrap:wrap}body:not(.inm) .top{width:100%}
+  body:not(.inm) #stage{flex:1 1 60%;height:calc(100% - 52px)}
+  body:not(.inm) .bot{flex:0 0 min(34%,360px);height:calc(100% - 52px);display:flex;flex-direction:column;justify-content:center}
+  body:not(.inm) #read{grid-template-columns:1fr}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .app{flex-direction:row;flex-wrap:wrap}.top{width:100%;padding:4px 10px}
+  #stage{flex:1 1 60%;height:calc(100% - 44px)}
+  .bot{flex:0 0 36%;height:calc(100% - 44px);display:flex;flex-direction:column;justify-content:center}
+  #read{grid-template-columns:1fr}
+}
+
+/* pantalla inmersiva: solo el instrumento sobre negro; menús flotantes al tocar */
+body.inm,body.inm .app{background:#000!important;color:#e8edf3}
+body.inm #stage{padding:6px;height:100%}
+body.inm .top,body.inm .bot{position:fixed;left:0;right:0;z-index:15;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+body.inm .top{top:0;transform:translateY(-100%);padding-top:calc(8px + env(safe-area-inset-top))}
+body.inm .bot{bottom:0;transform:translateY(100%);background:rgba(8,12,18,.9);padding-bottom:calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(6px)}
+body.inm.ui .top,body.inm.ui .bot{opacity:1;pointer-events:auto;transform:none}
+body.inm .rd{background:#151c25;border-color:#ffffff1c;color:#e8edf3}
+body.inm .nav button{background:#1b2430;color:#fff;border-color:#ffffff2a}
+body.inm #iname{color:#e8edf3}
+body.inm .alarm{position:fixed;left:0;right:0;top:env(safe-area-inset-top);z-index:16}
+body.inm.ui .alarm{top:calc(52px + env(safe-area-inset-top))}
+@media (orientation:landscape){ body.inm .bot{left:auto;right:0;top:0;bottom:0;width:min(42vw,340px);display:flex;flex-direction:column;justify-content:center;transform:translateX(100%)} body.inm .bot #read{grid-template-columns:1fr} }
+#stage.izq svg{animation:entraIzq .25s ease-out}#stage.dch svg{animation:entraDch .25s ease-out}
+@keyframes entraIzq{from{transform:translateX(18%);opacity:.2}to{transform:none;opacity:1}}
+@keyframes entraDch{from{transform:translateX(-18%);opacity:.2}to{transform:none;opacity:1}}
+</style></head>
+<body data-tema="dia">
+<div class="app">
+  <div class="top"><b>EFIS</b><span class="st ko" id="stS">SENSORES</span><span class="st ko" id="stG">GPS</span><span class="sp"></span><button class="ib" id="mute" aria-label="Silenciar alarmas">🔔</button><button class="ib" id="gear" aria-label="Ajustes">⚙</button></div>
+  <div id="alarm" class="alarm" hidden></div>
+  <div id="stage">
+    <svg id="svgHSI" viewBox="0 0 1000 1000" aria-label="Girodireccional"></svg>
+    <svg id="svgAI" viewBox="0 0 1000 1000" aria-label="Horizonte artificial"></svg>
+    <svg id="svgEFIS" viewBox="0 0 1000 610" aria-label="EFIS"></svg>
+    <svg id="svgNAV" viewBox="0 0 1000 1000" aria-label="VOR ADF DME"></svg>
+  </div>
+  <div class="bot">
+    <div id="read"></div>
+    <div class="nav"><button id="prev" aria-label="Instrumento anterior">◀</button><div class="mid"><div id="iname"></div><div id="dots"></div></div><button id="next" aria-label="Instrumento siguiente">▶</button></div>
+  </div>
+</div>
+
+<div class="ov" id="start"><div class="sheet">
+  <h2>EFIS de respaldo</h2>
+  <div class="warn"><b>⚠ Solo como ayuda de emergencia.</b> No es un instrumento certificado. Usa los sensores del móvil y el GPS, que pueden fallar o dar errores, sobre todo sin GPS, con vibraciones o si el móvil se mueve en el soporte. Pruébalo antes en tierra y en vuelo visual con instructor.</div>
+  <ul>
+    <li>Fija el móvil en un soporte firme (vertical mirando al piloto, o tumbado).</li>
+    <li>Con el avión nivelado y parado, pulsa <b>Calibrar</b>.</li>
+    <li>La velocidad es sobre el suelo y la altitud es GPS: no son IAS ni altitud de altímetro.</li>
+  </ul>
+  <div class="note" id="offl">Comprobando el modo sin conexión…</div>
+  <button class="done" id="go">Iniciar sensores y GPS</button>
+  <button class="done" id="demoGo" style="background:#475569">Ver demostración (sin sensores)</button>
+</div></div>
+
+<div class="ov" id="calDlg" hidden><div class="sheet">
+  <h3>Calibrar montaje</h3>
+  <div id="calMsg"></div>
+  <div class="row"><button id="calNo" style="flex:1">Cancelar</button><button id="calGo" style="flex:1;background:#1f63b8;color:#fff;border:0">Calibrar</button></div>
+</div></div>
+
+<div class="ov" id="cfgWrap" hidden><div class="sheet" id="cfg"></div></div>
+<div id="toast" hidden></div>
+<script>const AD=[["LETJ","Trebujena",36.86037,-6.13935,4,1200,"07-25","Asfalto","128.5","small_airport"],["LEVN","Vinaròs",40.5201,0.38985,117,500,"18-36","Asfalto","130.125","small_airport"],["LESI","Rosinos de la Requejada",42.10205,-6.52647,1000,1200,"15-33","Tierra","","small_airport"],["LE074","Torremocha de Jiloca",40.60492,-1.2641,1020,600,"15-33","Asfalto","130.125","small_airport"],["LE352","de Antela",42.1045,-7.7118,612,900,"06-24","Asfalto","129.85","small_airport"],["LE348","Chaira",42.23612,-7.63555,650,500,"15-33/13-30","Earth","130.125","small_airport"],["LE349","Castriz/Cambe",43.10343,-8.76075,365,400,"06-24","Tierra","130.125","small_airport"],["LEDD","Godos",42.58,-8.695,20,525,"03-21","Hierba","","small_airport"],["LENF","Monforte",42.5481,-7.51815,325,600,"07-25","Asfalto","130.125","small_airport"],["LE233","Hostalric · Club Aeronàutic de Catalunya",41.75263,2.61122,84,500,"13-31","Hierba","130.125","small_airport"],["LECX","AeroSidonia",36.44185,-5.93957,46,400,"14-32","Asfalto","130.125","small_airport"],["LETU","Campo de Aviación de Ablitas",42.00778,-1.62278,324,1800,"13-31","Tierra","","small_airport"],["LE252","Aeròdrom de Pals",42.0081,3.15358,66,300,"08-26","Tierra","130.125","small_airport"],["LE235","Aeròdrom d'Avinyonet",41.36695,1.76665,252,480,"12-30","Asfalto","129.975","small_airport"],["LE295","ULM de Dolores",38.15736,-0.77791,6,252,"12-30","Tierra","","small_airport"],["LE008","Aeroclub Ultraligero Müller",37.26203,-1.85137,60,500,"15-33","Asfalto","130.125","small_airport"],["LE231","Camp de Vol de Palafolls",41.68722,2.74806,14,600,"12-30","Hierba","130.125","small_airport"],["ES-0027","El Judio",37.84039,-4.70966,0,0,"","","","small_airport"],["LE397","AeroCieza",38.32305,-1.45697,260,0,"","","","small_airport"],["LE293","Fuenterrobles",39.56782,-1.36102,875,300,"16-34","Tierra compactada","130.125","small_airport"],["LEDL","Valle Amblés",40.6053,-4.79197,1080,450,"06-24","Tierra","130.150","small_airport"],["LE228","La Segarra",41.68238,1.41238,686,800,"08-26","Hierba","130.125","small_airport"],["LEAH","Aerohíspalis",37.33082,-5.72195,54,675,"05-23","Asfalto","129.825","small_airport"],["LE011","AeroNiebla",37.35063,-6.68402,30,400,"08-26","Tierra","130.125","small_airport"],["LELG","Aeroclub Mar Menor",37.84528,-0.88111,88,420,"06-24","Asfalto","130.125","small_airport"],["LETX","Aeroclub Totana",37.75308,-1.4487,200,550,"03-21","Asfalto","123.325","small_airport"],["ES-0037","Aeroclub Alto Palancia",39.79781,-0.41832,0,0,"","","","small_airport"],["LE191","de Alcazarén",41.37263,-4.69463,650,300,"07-25","Asfalto","123.425","small_airport"],["LE391","Zalduendo ULM",42.87498,-2.33675,590,250,"12-30","Tierra","","small_airport"],["LEER","Casas de Juan Gil",39.13305,-1.26305,830,900,"09-27","Tierra","","small_airport"],["LE143","Las Cañadillas",38.50218,-2.26832,1120,880,"05-23","Tierra","","small_airport"],["ES-0043","La Montaña ULM",38.80213,-0.39842,320,0,"","","","small_airport"],["LE098","de la Curiscada",43.33417,-6.37833,683,900,"01-19","Asfalto","","small_airport"],["LE205","Base Aérea Las Navas",42.95515,-3.4724,609,750,"02-20","Tierra compactada","118.450","small_airport"],["ES-0046","de Trasmirás",42.05177,-7.59863,0,0,"","","","small_airport"],["LE351","de Reboira",43.17821,-7.04944,787,900,"13-31","Asfalto","","small_airport"],["LE043","Gérgal",37.12675,-2.59428,780,1000,"12-30","Asfalto","","small_airport"],["ES-0050","de Villaconejos",40.09698,-3.50835,0,0,"","","","small_airport"],["LEBF","Binéfar",41.85547,0.25563,400,864,"16-34","Tierra","130.125","small_airport"],["LEVY","Vicente Huerta",39.95539,-0.62306,744,1200,"16-34","Asfalto","","small_airport"],["LE047","Base BRICA de Cártama",36.72383,-4.70012,200,700,"09-27","Asfalto","","small_airport"],["LEWG","de Villanueva de Gallego",41.7856,-0.84803,300,1000,"13-31","Asfalto","130.125","small_airport"],["LE003","de Antequera",37.10038,-4.5623,429,750,"09-27","Asfalto","129.975","small_airport"],["LE145","de la Calderina",39.2973,-3.83137,1000,780,"07-25","Asfalto","","small_airport"],["LE364","Ses Salines (S’Olivó)",39.34802,3.0583,50,220,"04-22","Asfalto","130.150","small_airport"],["LEPT","Vilafranca de Bonany-Es Cruce (Mallorca)",39.57837,3.12693,71,350,"07-25","Hierba","130.200","small_airport"],["LEIS","Binissalem",39.68262,2.87872,106,400,"04-22","Tierra","130.775","small_airport"],["LEPO","Base de hidroaviones Pollença",39.90812,3.10191,0,0,"","","","seaplane_base"],["LEJF","Son Albertí",39.40064,2.86062,70,610,"06-24","Tierra","130.125","small_airport"],["LEMY","de Royanejos",38.97992,-6.34517,220,800,"16-34","Asfalto","130.125","small_airport"],["LE247","Aeròdrom del Pla de Bages",41.77945,1.89222,270,400,"05-23","Asfalto","130.125","small_airport"],["LE301","Vistabella del Maestrat",40.33185,-0.30063,900,900,"12-30","Tierra/cemento","","small_airport"],["LE040","Orce",37.73545,-2.36425,989,1200,"08-26","Asfalto","","small_airport"],["LEEN","de Hiendelaencina-Alto Rey",41.10827,-2.98597,1250,1100,"04-22","Asfalto","","small_airport"],["LEIR","Air Marugán",40.9111,-4.37092,935,668,"12-30/17-35","Zahorra compactada","123.5","small_airport"],["LE007","Alcalá del Río",37.55383,-5.979,44,510,"06-24","Asfalto","130.125","small_airport"],["LEBI","Beariz – Base contra incendios forestales",42.4612,-8.3398,767,1180,"17-35","Asfalto","123.325","small_airport"],["LE401","de Caravaca de la Cruz",38.0468,-1.92201,800,250,"15-33","Tierra compactada","","small_airport"],["LE202","el Maíllo",40.56987,-6.21983,1030,1000,"10-28","Tierra","","small_airport"],["LE014","AeroVeleta ULM",37.29598,-3.71122,745,350,"15-33","Asfalto","130.125","small_airport"],["LE353","de Sober",42.4324,-7.48872,580,900,"08-26","Asfalto","","small_airport"],["LE039","La Balanzona",37.96173,-4.80705,600,750,"02-20","Asfalto","","small_airport"],["LE045","de Valverde del Camino",37.5056,-6.70245,247,1000,"06-24","Tierra","","small_airport"],["LEUT","de Utrera",37.16063,-5.79978,40,1000,"02-20","Asfalto","","small_airport"],["LE303","La Loma",39.48867,-0.90222,850,800,"13-31","Tierra compactada","123.500","small_airport"],["LE304","forestal de Enguera",38.94317,-0.76915,580,750,"07-25","Tierra compactada","129.825","small_airport"],["LE302","Pista Cocoll contra incendios",38.731,-0.14472,920,890,"01-19","Tierra compactada","","small_airport"],["LE300","Benagéber",39.7366,-1.13957,875,1000,"12-30","Tierra compactada","","small_airport"],["LE237","Alt Camp de Vallmoll",41.25217,1.24167,184,450,"16-34","Tierra","130.125","small_airport"],["LEVL","Villamarco UL",42.45175,-5.28708,853,1000,"18-36","Tierra","123.500","small_airport"],["LE204","Base de Bomberos del Amogable",41.86258,-2.9471,1160,780,"09-27","Tierra","","small_airport"],["LEZS","Chozas de Abajo",42.49905,-5.68132,900,800,"01-19","Hierba","123.500","small_airport"],["ES-0093","Pista Alcalá de la Jovada",38.78661,-0.23106,0,0,"","","","small_airport"],["LEGZ","de Sonseca",39.69333,-3.93388,734,500,"09-27","Tierra compactada","123.325","small_airport"],["LE384","de Tudela",42.10935,-1.6891,332,450,"16-34","Tierra","130.125","small_airport"],["LE042","Guadix",37.41455,-3.0743,1000,1100,"04-22","Asfalto","","small_airport"],["LE137","Campillos",39.94135,-1.53053,1200,1252,"09-27","Asfalto","130.125","small_airport"],["LE232","Prat de la Plana",41.80252,2.11263,683,578,"01-19","Asfalto","130.125","small_airport"],["LE238","Moià Les Umbertes",41.78682,2.12978,680,448,"18-36","Tierra","130.125","small_airport"],["LETG","de Algodor",39.9004,-3.87338,490,428,"14-32","Asfalto","123.400","small_airport"],["LE385","de Sesma",42.42612,-2.02472,450,440,"11-29","Tierra","123.500","small_airport"],["LE189","El Busto",42.34555,-5.80013,807,425,"15-33","Tierra","","small_airport"],["LEUM","Lumbier",42.66565,-1.30238,480,540,"18-36","Asfalto","130.125","small_airport"],["LE016","Olula del Río",37.36378,-2.33032,640,300,"12-30","Tierra","126.600","small_airport"],["LE203","Las Torres de Aliste",41.68306,-6.30639,838,850,"09-27","Asfalto","","small_airport"],["LEPN","Campo de Vuelo Casimiro Patiño",38.70578,-6.99975,250,527,"05-23","Tierra","130.125","small_airport"],["LE250","Folgueroles",41.9527,2.3072,484,320,"17-35","Tierra","130.125","small_airport"],["LE267","Villanueva del Pardillo",40.50157,-3.99072,680,400,"07-25/14-32","Tierra","131.125","small_airport"],["LE101","Camaleño-Artañin ULM",43.17817,-4.67496,777,280,"11-29","Hierba","","small_airport"],["LE028","\"Puente de Genave\"",38.36205,-2.78648,560,500,"12-30","Tierra","123.500","small_airport"],["LE239","Aeròdrom de Viladamat",42.14443,3.05222,15,520,"09-27/18-36","Hierba","129.975","small_airport"],["LEAE","Pista Alcolea",37.94685,-4.6141,141,750,"09-27","Tierra compactada","","small_airport"],["LE079","Alcolea de Cinca",41.73495,0.1085,220,250,"18-36","Tierra","","small_airport"],["LE018","Campo de vuelo de Villanueva del Trabuco",37.06343,-4.33034,647,300,"03-21","Asfalto","130.125","small_airport"],["LEVJ","Villafranca de Cordoba",37.93788,-4.53198,200,500,"08-26","Tierra","129.975","small_airport"],["LE141","Beteta",40.54128,-2.07262,1300,900,"14-32","Tierra","","small_airport"],["LE246","Aerodrom Tapioles",42.22503,2.61628,240,325,"11-29","Hierba","130.125","small_airport"],["LE244","Les Planes UL",40.62167,0.48055,130,400,"12-30","Tierra compactada","130.125","small_airport"],["LEOL","de Villa María",37.92858,-1.7735,834,560,"09-27","Asfalto","123.450","small_airport"],["LE012","Aires de Doñana",37.25855,-6.5608,65,400,"18-36","Hierba","130.125","small_airport"],["LE251","Aeroclub L’Estartit",42.03103,3.17933,3,300,"02-20","Hierba","130.125","small_airport"],["LE249","Aeròdrom de Llabiá",42.01362,3.09045,10,324,"18-36","Hierba","","small_airport"],["LEJE","Juan Espadafor",37.0895,-3.78832,775,969,"08-26","Tierra compactada","130.100","small_airport"],["LE287","Alcocer de Planes",38.78978,-0.40014,320,500,"03-21","Tierra","130.125","small_airport"],["LE078","Aeroclub de Barbastro",41.99625,0.09232,450,300,"04-22","Tierra compactada","130.125","small_airport"],["LE236","Alats Club Bellvei",41.24545,1.56375,92,455,"04-22","Tierra compactada","130.125","small_airport"],["LE269","de Valdelaguna",40.15928,-3.37967,777,350,"08-26","Asfalto","129.975","small_airport"],["LEVP","Valdepeñas",38.79162,-3.37545,730,650,"07-25","Asfalto","","small_airport"],["LESZ","de Sigüenza",41.04533,-2.62738,1050,410,"17-35","Tierra","130.125","small_airport"],["LE027","Pista agrícola Isla Cristina",37.24368,-7.31597,44,500,"06-24","Tierra","","small_airport"],["ES-0139","Aeroclub Gregal",39.22046,-0.36825,9,0,"","","","small_airport"],["LE296","Pista Albalat de la Ribera",39.22177,-0.3681,9,350,"11-29","Hierba","130.100","small_airport"],["LE140","de Valdeazores",39.49057,-4.66129,232,940,"08-26","Asfalto","","small_airport"],["LEMK","Martinamatos",40.10068,-4.29278,603,300,"09-27","Tierra","130.125","small_airport"],["LE076","de Tardienta - Monegros",41.96118,-0.54293,395,478,"11-29","Tierra","130.125","small_airport"],["LEOJ","Coscojuela de Sobrarbe",42.34825,0.188,580,700,"15-33","Hierba","123.500","small_airport"],["LESN","de San Torcuato",42.47417,-2.86967,650,700,"17-35","Hierba","130.000","small_airport"],["LE271","Villanueva de la Cañada",40.43798,-4.02377,605,222,"03-21","Tierra","131.125","small_airport"],["LE130","de Velada",40.01051,-4.94632,447,400,"07-25","Tierra compactada","","small_airport"],["LE194","de Treviño",42.72127,-2.67839,600,295,"09-27","Tierra","130.125","small_airport"],["LE139","Campo de Aviación de Peralveche",40.60252,-2.42935,344,1000,"17-35","Asfalto","","small_airport"],["LE386","Ororbia",42.82322,-1.73408,410,200,"02-20","Tierra compactada","","small_airport"],["LE195","de Piedrahita",40.48088,-5.35878,1005,350,"11-29","Tierra","","small_airport"],["LE120","Tarancón",40.01287,-2.9796,725,400,"09-27","Tierra","","small_airport"],["LE127","Ruidera",39.03885,-2.89307,890,600,"17-35","Tierra","","small_airport"],["LE234","de Ordis",42.23375,2.88797,130,480,"16-34","Tierra","130.125","small_airport"],["LE285","Olocau",39.67435,-0.5485,207,650,"15-33","Hierba","130.125","small_airport"],["LE290","Campo de Vuelo Moixent-Mogente",38.81812,-0.831,560,400,"06-24","Tierra","130.125","small_airport"],["LE400","Campo de Vuelo Yecla",38.58759,-1.105,595,300,"16-34","Asfalto","123.000","small_airport"],["ES-0161","Campo de Vuelo Avial",42.07738,1.84023,632,0,"","","","small_airport"],["LE268","Loring",40.6618,-3.59527,615,400,"06-24","Tierra","129.975","small_airport"],["LE019","Aeroguillena",37.56124,-6.03082,60,288,"09-27","Asfalto","130.125","small_airport"],["LE241","Camp de vol La Puieda",41.98829,2.25617,526,375,"08-26","Hierba","130.125","small_airport"],["LE075","Gurrea de Gállego",42.0371,-0.74685,340,495,"12-30","Tierra","130.125","small_airport"],["LE017","de Loja",37.13945,-4.27222,768,300,"07-25","Tierra","130.125","small_airport"],["LE294","La Llosa",39.7507,-0.18185,2,350,"14-32/18-36","grass","130.1","small_airport"],["LE010","Lebrija UL",36.8966,-6.03853,40,430,"06-24","Tierra","","small_airport"],["LE242","Aeròdrom de Foixà",42.02993,2.99076,135,400,"01-19","Hierba","","small_airport"],["LE029","privado Écija 2",37.51545,-5.12122,175,430,"08-26","Tierra","","small_airport"],["LE240","Aeròdrom Municipal El Pla de Santa María",41.37147,1.30375,410,300,"18-36","Tierra compactada","130.125","small_airport"],["LEUC","de Cillamayor",42.87137,-4.27233,980,500,"09-27","Tierra","123.450","small_airport"],["LEMZ","Mazaricos",42.984,-9.00583,325,725,"-/15-33","Asfalto","135.125","small_airport"],["LE270","de Guadalix de la SIerra",40.78497,-3.63735,840,500,"14-32","Tierra","","small_airport"],["LE266","de Brunete",40.3975,-4.02217,602,450,"17-35","Tierra","130.125","small_airport"],["LE291","Benicolet",38.91865,-0.35457,246,370,"09-27","Hierba","130.125","small_airport"],["LEFU","de Fuente Obejuna",38.28123,-5.4024,533,600,"11-29","Asfalto","130.125","small_airport"],["LE015","de Jaen - Las Infantas",37.90977,-3.7992,315,350,"07-25","Asfalto","123.500","small_airport"],["ES-0183","Belvis de Monroy",39.85136,-5.60153,310,0,"","","","small_airport"],["LE328","Navalmoral de la Mata",39.91547,-5.55125,290,280,"09-27","Tierra","","small_airport"],["LE273","Pelayos de la Presa",40.37201,-4.38268,675,400,"05-23","Tierra","","small_airport"],["LETH","de Almorox",40.21233,-4.38508,480,450,"15-33","Tierra","123.425","small_airport"],["ES-0187","Fuentealamo",38.7155,-1.54509,820,0,"","","","small_airport"],["LE032","El Ejido UL",36.74412,-2.76748,48,284,"08-26","Tierra","","small_airport"],["LEGI","La Gineta ULM",39.10522,-2.01598,692,400,"14-32","Tierra compactada","","small_airport"],["LELI","El Molinillo",38.7414,-6.39133,315,450,"13-31","Tierra","130.125","small_airport"],["ES-0191","El Bonillo",38.8727,-2.6733,970,0,"","","","small_airport"],["LE248","Tiurana",41.97416,1.25753,650,340,"13-31","Tierra compactada","130.125","small_airport"],["LE095","Aeroclub Arnao UL",43.55317,-7.0168,21,220,"02-20","Hierba","","small_airport"],["LE196","de Arcones",41.1121,-3.71862,1150,400,"28-10","Tierra","","small_airport"],["LE044","Pista Forestal Valdelamusa",37.77632,-6.88267,346,1000,"18-36","Tierra","","small_airport"],["LETY","Tinajeros",39.09945,-1.72305,682,940,"11-29","Asfalto","123.400","small_airport"],["LE046","de Espiel",38.26162,-5.04562,720,830,"12-30","Tierra","","small_airport"],["LEDB","de La Vid de Bureba",42.633,-3.31017,700,370,"03-21","Hierba","","small_airport"],["LE031","de Garrucha",37.19796,-1.83063,16,350,"06-26","Asfalto","","small_airport"],["LE193","Lanzahita UL",40.18665,-4.94612,405,330,"01-19","Hierba","","small_airport"],["LE243","Mollerussa UL",41.6122,0.85412,300,400,"05-23","Tierra compactada","130.125","small_airport"],["LE077","Castejón de Sos",42.5255,0.48117,902,450,"16-34","Hierba","130.125","small_airport"],["LE030","privado \"Villamartin2\"",36.823,-5.6015,145,400,"15-33","Asfalto","","small_airport"],["LEUN","Calzada de Valdunciel",41.0771,-5.72748,812,598,"09-27","Tierra","123.500","small_airport"],["LE305","forestal \"Requena 2\"",39.44226,-1.04935,835,400,"09-27","Tierra compactada","","small_airport"],["LE190","Campo de Vuelo de Oteo",43.01672,-3.32897,710,425,"10-28","Tierra","","small_airport"],["LEOH","Hacienda de Orán",37.20004,-5.88085,22,540,"18-36","Hierba","130.125","small_airport"],["LEAT","Campo de Vuelo de Astorga",42.504,-6.0267,951,800,"17-35","Hierba","123.500","small_airport"],["LE081","Campo de Vuelo de Caspe",41.22877,-0.08588,200,263,"10-28","Tierra","","small_airport"],["LE033","Alhama de Granada",36.99775,-4.10293,980,250,"05-23","Tierra","","small_airport"],["LE245","Aeròdrom de Cervera",41.6876,1.25049,520,400,"09-27","Hierba","130.125","small_airport"],["LE298","Benejama UL",38.69693,-0.74452,605,250,"04-22","Tierra","","small_airport"],["LE289","Alto Vinalopó Biar Benejama",38.68415,-0.76147,590,410,"02-20","Tierra compactada","130.125","small_airport"],["LERN","de Camarenilla",40.02612,-4.06932,531,550,"05-23","Tierra compactada","129.975","small_airport"],["LE124","Ruidera2",39.02622,-2.91098,875,1200,"15-33","Tierra","","small_airport"],["LE144","Pista forestal de Fuencaliente",38.52713,-4.38937,815,800,"06-24","Tierra compactada","","small_airport"],["LEPC","Pozorrubio",39.82475,-2.95,786,500,"12-30","Tierra","","small_airport"],["LE146","Forestal \"Puebla de Don Rodrigo\"",39.06567,-4.4873,630,750,"18-36","Tierra","","small_airport"],["LE335","forestal de Herrera del Duque",39.2279,-4.88533,425,950,"14-32","Tierra","","small_airport"],["ES-0231","Pista Prádanos de Ojeda",42.69216,-4.34864,0,0,"","","","small_airport"],["GCAT","Jarde",28.3906,-13.98318,157,360,"18-36","Asfalto","130.125","small_airport"],["LE379","Forestal \"La Fonfría\"",42.34648,-2.90982,1268,1000,"01-19","Tierra","","small_airport"],["LE102","Cóbreces",43.39265,-4.20188,50,100,"16-34","Tierra","","small_airport"],["ES-0235","Pista Santiago-Pontones",38.09099,-2.64843,0,0,"","","","small_airport"],["LE325","Pista El Moral",38.48584,-6.26341,456,600,"16-34","Tierra compactada","123.500","small_airport"],["LE286","Club Fenix ULM",39.6576,-0.81163,360,600,"10-28","Tierra compactada","","small_airport"],["ES-0248","Atlas Center Vuelos de Drones",38.13923,-3.17387,0,0,"","","","small_airport"],["LE410","Pista privada Beuda Besalú",42.2125,2.71028,201,400,"10-29","Hierba","129.975","small_airport"],["ES-0250","Pista Fresno de Losa",42.95347,-3.15312,0,0,"","","","small_airport"],["LE330","Pista Pueblonuevo de Miramontes",40.05908,-5.36334,280,500,"09-27","Tierra","130.125","small_airport"],["LE132","Pista Valdenuño-Fernandez",40.76632,-3.35485,880,250,"07-25","Tierra","","small_airport"],["ES-0262","Base de aviones \"La Cerra\"",42.5213,-4.85548,0,0,"","","","small_airport"],["LE414","El Barranco - Sierra Morena",38.03774,-3.76585,252,1000,"05-23","Asfalto","123.5","small_airport"],["LE061"," Forestal Villaviciosa de Córdoba",38.05528,-5.04083,630,487,"09-27","Asfalto","","small_airport"],["LE272","Pista Valdemorillo",40.4868,-4.04937,815,306,"16-34","Tierra","","small_airport"],["LE292","Pista La Font de la Figuera",38.78678,-0.8763,600,350,"04-22","Tierra compactada","130.125","small_airport"],["LE131","Pista Santa Cruz de la Zarza",39.97675,-3.19752,780,350,"16-34","Hierba","","small_airport"],["LE418","Pista Terrinches Agro",38.61471,-2.85748,1026,650,"13-35","Asfalto","","small_airport"],["LEDC","La Cuesta",38.53133,-2.8395,850,1900,"28-10","Asfalto","122.800","small_airport"],["ES-0278","Santa Eulària des Riu",38.99045,1.5035,0,0,"","","","small_airport"],["ES-0294","Pista Portocristo",39.55833,3.32024,0,0,"","","","small_airport"],["LE254","Pista Beas",37.4187,-6.75892,632,300,"07-25","Hierba","","small_airport"],["ES-0296","de Sevares",43.36372,-5.24199,0,0,"","","","small_airport"],["ES-0301","Pista Ondara",38.81074,0.00266,0,0,"","","","small_airport"],["LE419","Verín-Oímbra – Base contra incendios forestales",41.84125,-7.4282,365,1200,"15-33","Asfalto","","small_airport"],["ES-0329","Capdepera Aerodrom",39.69211,3.40638,0,0,"","","","small_airport"],["LEML","El Membrillar",39.39217,-4.73717,614,1650,"08-26","Asfalto","","small_airport"],["ES-0333","Pista Carreras de Galgos",39.2007,-3.5988,0,0,"","","","small_airport"],["ES-0334","Globedrom de Son Perot",39.57468,3.15622,0,0,"","","","balloonport"],["ES-0335","Pista El Arenosilllo",37.09727,-6.73394,0,0,"","","","small_airport"],["LETD","Taragudo UL",40.8205,-3.093,780,345,"17-35","Tierra compactada","130.125","small_airport"],["ES-0340","de La Ina",36.62949,-6.01826,0,0,"","","","small_airport"],["ES-0355","Devils of the Air (Club de aeromodelismo RC)",29.03271,-13.59853,0,168,"02-20","Asphalt","","small_airport"],["LE020","de Linares",38.13321,-3.64255,388,264,"11-29","Tierra compactada","123.500","small_airport"],["ES-0369","Pista privada Eivissa",38.96978,1.43786,0,0,"","","","small_airport"],["ES-0376","de Casinos",39.72501,-0.73385,0,0,"","","","small_airport"],["LEAK","Campo de Vuelo Aliaguilla",39.7585,-1.33642,1067,309,"12-30","Tierra","123.150","small_airport"],["LEPZ","de Pozo-Cañada",38.79776,-1.7603,857,340,"11-29","Zahorra","129.975","small_airport"],["ES-0391","privado Écija 3",37.54747,-5.17606,0,0,"","","","small_airport"],["GCFV","Fuerteventura",28.4515,-13.86575,25,3406,"01-19","Asfalto","129.3","large_airport"],["GCGM","La Gomera",28.02992,-17.21238,218,1500,"09-27","Asfalto","121.7","small_airport"],["GCHI","El Hierro",27.81412,-17.88667,32,1250,"16-34","Asfalto","126.1","medium_airport"],["GCLA","La Palma",28.62233,-17.75497,33,2110,"18-36","Asfalto","126.1","medium_airport"],["GCLB","El Berriel Aeroc",27.78263,-15.5067,2,800,"07-25","Asfalto","122.700","small_airport"],["GCLP","Gran Canaria",27.93183,-15.38788,24,3100,"03L-21R/03R-21L","Asfalto","120.9","large_airport"],["GCRR","César Manrique-Lanzarote",28.95133,-13.60505,14,2400,"03-21","Asfalto","129.3","large_airport"],["GCTS","Tenerife Sur",28.04562,-16.57533,64,3200,"07-25","Asfalto","120.3","large_airport"],["GCXO","Tenerife Norte-Ciudad de La Laguna",28.4847,-16.34447,633,3171,"12-30","Asfalto","124.8","large_airport"],["GEML","Melilla",35.2798,-2.95626,48,1433,"15-33","Asfalto","121.7","medium_airport"],["LEOA","forestal de Mojados",41.44093,-4.71578,710,1002,"00-18","Asfalto","","small_airport"],["LE041","Jayena",36.9321,-3.8345,1605,1130,"08-26","Asfalto","","small_airport"],["LEAB","Base aérea Albacete / Los Llanos",38.94838,-1.86438,701,2700,"09-27","Asfalto","118.725","medium_airport"],["LEAL","Alicante-Elche Miguel Hernández",38.2853,-0.56003,43,3000,"10-28","Asfalto","118.8","large_airport"],["LEAM","Almería",36.84472,-2.3703,21,3200,"07-25","Asfalto","118.35","medium_airport"],["LEAP","Ampuriabrava",42.26123,3.11047,5,760,"35-17","Asfalto","122.400","small_airport"],["LEAS","Asturias",43.56262,-6.03355,126,2200,"11-29","Asfalto","118.15","large_airport"],["LEAX","La Axarquía-Leoni Benabu",36.80425,-4.13708,37,1090,"12-30","Asfalto","123.5","small_airport"],["LEBA","Córdoba",37.84397,-4.8475,94,2076,"03-21","Asfalto","118.3","medium_airport"],["LEBB","Bilbao",43.30205,-2.9105,41,2600,"10-25/12-30","ASP","120.7","large_airport"],["LEBE","Beas de Segura",38.27,-2.94805,543,1500,"09-27/15-33","Asfalto","123.5","small_airport"],["LEBG","Burgos",42.35658,-3.61462,903,2100,"04-22/06-24","Asfalto","125.425","medium_airport"],["LEBL","Josep Tarradellas Barcelona-El Prat",41.29755,2.08337,4,3353,"02-20/06L-24R/06R-24L","ASP","119.1","large_airport"],["LEBZ","Badajoz",38.89008,-6.81917,185,2852,"13-31","Asfalto","139.3","medium_airport"],["LECA","La Nava - Corral De Ayllón",41.40747,-3.4459,1025,1800,"04-22/18-36","Tierra","123.500","small_airport"],["LECD","La Cerdanya",42.38683,1.864,1093,1150,"07-25","Asfalto","123.5","small_airport"],["LECF","Calaf-Sallavinera",41.7448,1.55753,718,750,"13-31","Tierra compactada","123.500","small_airport"],["LECH","Castellón-Costa Azahar",40.2137,0.0727,360,2700,"06-24","Asfalto","120.1","medium_airport"],["LECI","Santa Cilia de Jaca",42.57027,-0.72757,680,850,"09L-27R","Asfalto","123.5","small_airport"],["LECN","Castellon de la Plana",39.99883,0.0263,5,790,"18-36","Asfalto","123.5","small_airport"],["LECO","A Coruña",43.30113,-8.37922,101,2188,"03-21","Asfalto","120.2","medium_airport"],["LECT","El Castaño",39.01163,-4.38417,666,1400,"12-30/14-32","Asfalto","","small_airport"],["LECU","Madrid-Cuatro Vientos",40.3707,-3.78514,692,1500,"09-27/09L-27R/H1-","Asfalto","121.8","medium_airport"],["LEDA","Lleida-Alguaire",41.72938,0.53317,351,2500,"13-31","Asfalto","127.7","medium_airport"],["LEDE","Córdoba-Villarrubia",37.83663,-4.89643,90,640,"16-34","Asfalto","118.300","small_airport"],["LEEM","El Manantío",38.77751,-6.99112,223,802,"05-23","Tierra","123.325","small_airport"],["LEEV","E. Castellanos-Villacastín",40.78513,-4.4585,1120,1320,"12-30","Tierra compactada","123.500","small_airport"],["LEFM","Fuentemilanos",40.89067,-4.24133,1000,1000,"16-34","Asfalto","123.4","small_airport"],["LEGA","Base aérea Armilla",37.13537,-3.6357,701,1300,"18-36","Asfalto","121.825","medium_airport"],["LEGC","privado Altarejos-Guadalcanal",38.17362,-5.73897,580,1600,"15-33","Asfalto","","small_airport"],["LEGE","Girona-Costa Brava",41.90464,2.76177,143,2400,"02-20","Asfalto","120.9","large_airport"],["LEGR","F.G.L. Granada-Jaén",37.1878,-3.77503,567,2900,"09-27","Asfalto","120.625","medium_airport"],["LEGT","Base aérea Getafe",40.29567,-3.7217,619,2477,"04-22/05R-23L","Asfalto","127.1","medium_airport"],["LEGU","de Guadalupe",39.34418,-5.20118,417,1050,"06-24","Tierra","123.500","small_airport"],["LEGY","Garray",41.82182,-2.47862,1024,1380,"02-20/09-27","Asfalto","123.500","small_airport"],["LEHC","Huesca-Pirineos",42.07858,-0.3223,539,2100,"12-30/12R-30L","Asfalto","128.95","small_airport"],["LEIB","Ibiza",38.87358,1.37222,7,2809,"06-24","Asfalto","118.125","large_airport"],["LEIG","Igualada-Òdena",41.5856,1.65306,330,900,"16-34","Asfalto","123.175","small_airport"],["LEIZ","La Perdiz - Torre De Juan Abad",38.51331,-3.36755,839,1917,"10-28","Asfalto","118.825","small_airport"],["LEJR","Jerez",36.74537,-6.06087,28,2300,"02-20","Asfalto","128.5","medium_airport"],["LEJU","La Juliana",37.2967,-6.16235,47,925,"09-27","Asfalto","123.500","small_airport"],["LELA","La Calderera",38.74942,-3.51235,730,1420,"07-25","Asfalto","","small_airport"],["LELC","San Javier",37.78062,-0.81455,9,2320,"05R-23L/05R-23L/14-32","Asfalto","130.3","medium_airport"],["LELL","Sabadell",41.522,2.10438,148,1050,"13-31","Asfalto","123.5","medium_airport"],["LELN","León",42.59283,-5.65037,916,3000,"05-23/06-24","Asfalto","121.28","medium_airport"],["LERJ","Logroño-Agoncillo",42.45938,-2.31622,352,2200,"11-29","Asfalto","118.575","medium_airport"],["LELT","Lillo",39.71868,-3.3045,670,810,"12-30","Asfalto","123.375","small_airport"],["LEMD","Adolfo Suárez Madrid–Barajas",40.50075,-3.57467,609,4350,"14-32/14R-32L/18L-36R/18R-36L","ASP","127.5","large_airport"],["LEMF","Mafé - Gibraleón",37.3657,-6.92028,41,710,"12-30","Asfalto","123.500","small_airport"],["LEMG","Málaga-Costa del Sol",36.67775,-4.50213,16,3200,"12-30/13-31","ASP","118.455","large_airport"],["LEMH","Menorca",39.86225,4.2198,92,2550,"01-19/01L-19R/01R-19L","Asfalto","119.65","large_airport"],["LEMI","Internacional de la Región de Murcia",37.80285,-1.12488,196,3000,"05-23","ASPH","","large_airport"],["LEMO","Base aérea Moron",37.17333,-5.61528,87,3596,"02-20","Asfalto","120","medium_airport"],["LEMP","Los Martínez Del Puerto",37.83682,-1.09767,190,1300,"16-34","Asfalto","122.600","small_airport"],["LEMR","La Morgal",43.43083,-5.82833,180,890,"10-28","Asfalto","123.5","small_airport"],["LEMS","Manresa",41.76444,1.86222,276,730,"10-28","Asfalto","119.200","small_airport"],["LEMT","Casarrubios Del Monte",40.23625,-4.02425,626,900,"08-26","Asfalto","123.5","small_airport"],["LEMU","Muchamiel",38.4406,-0.47528,147,800,"30-12","Asfalto","123.5","small_airport"],["LEMX","La Mancha-Toledo",39.56413,-3.24937,669,1215,"10-28","Tierra","122.425","small_airport"],["LENA","Benabarre",42.02167,0.48333,757,786,"10-28","Asfalto","122.475","small_airport"],["LENE","La Caminera",38.66973,-3.30319,766,1520,"08-26","Hormigón","123.500","small_airport"],["LENN","La Centenera",38.11489,-4.11547,661,0,"","","","small_airport"],["LEOC","Ocaña",39.93852,-3.50005,733,1120,"11-29/17-35","Asfalto","122.6","small_airport"],["LEOS","de los Oteros",42.33306,-5.45194,801,1212,"26-08","Asfalto","123.5","small_airport"],["LEOT","Ontur",38.61432,-1.5289,670,800,"13-31","Tierra","123.500","small_airport"],["LEPA","Palma de Mallorca",39.5468,2.73587,8,3270,"06-24/06R-24L","Asfalto","118.95","large_airport"],["LEPI","Casas de los Pinos",39.2987,-2.37617,722,825,"12-30","Asfalto","123.5","small_airport"],["LEPP","Pamplona",42.77045,-1.64647,459,2405,"03-21/15-33","Asfalto","118.2","medium_airport"],["LEPR","Palma del Río",37.7155,-5.21447,70,850,"07-25","Asfalto","","small_airport"],["LE128","Los Pozuelos de Calatrava",38.91168,-4.18973,636,1020,"14-32/16-34","ASP","","small_airport"],["LERE","Requena El Rebollar",39.4748,-1.0355,713,900,"12-30","Asfalto","120.1","small_airport"],["LERI","Base aérea Alcantarilla",37.95253,-1.23095,76,938,"07-25","Asfalto","118.1","medium_airport"],["LERL","Internacional de Ciudad Real",38.85648,-3.96994,646,4000,"10-28","Asfalto","126.100","medium_airport"],["LERM","Robledillo De Mohernando",40.8665,-3.24592,944,950,"01-19","Asfalto","123.325","small_airport"],["LERO","Rozas",43.11105,-7.47793,440,1200,"04-22","Asfalto","123.500","small_airport"],["LERP","de Herrera de Pisuerga",42.59457,-4.28762,900,430,"05-23/09-27","Tierra","123.45","small_airport"],["LERS","Reus",41.14738,1.16437,71,2459,"07-25/12-30","Asfalto","118.15","large_airport"],["LERT","Base Naval de Rota",36.64533,-6.35133,27,3690,"10-28","Asfalto","672.15","medium_airport"],["LESA","Salamanca",40.95205,-5.50053,791,2513,"03-21/08-26","Asfalto","124.4","medium_airport"],["LESB","Son Bonet",39.60038,2.70445,47,1299,"05-23","Asfalto","119.4","small_airport"],["LESE","San Enrique",38.7319,-4.31285,680,1500,"11-29","Tierra","","small_airport"],["LESL","Sant Lluis",39.86533,4.25333,91,2350,"02-20","Asfalto","123.5","small_airport"],["LESO","San Sebastián",43.35563,-1.79225,5,1290,"04-22","Asfalto","119.85","medium_airport"],["LESS","Sotos",40.20458,-2.14262,914,600,"16-34","Asfalto","123.500","small_airport"],["LEST","Santiago-Rosalía de Castro",42.89583,-8.41488,370,3170,"17-35","Asfalto","118.2","large_airport"],["LESU","Pirineus - la Seu d'Urgel",42.34017,1.40978,802,1267,"03-21","Asfalto","122.205","medium_airport"],["LETC","Matilla De Los Caños",41.53202,-4.92285,700,1000,"07-25","Asfalto","123.175","small_airport"],["LETE","Morante",39.03758,-6.68873,215,820,"13-31","Tierra","","small_airport"],["LETF","Tomás Fernández Espada",36.87305,-5.64773,112,585,"06-24","Asfalto","122.475","small_airport"],["LETI","El Tietar",40.24928,-4.78785,430,985,"04-22/05L-23R","Asfalto","129.975","small_airport"],["LETL","Teruel",40.40978,-1.21747,1026,2825,"18-36","Asfalto","122.675","medium_airport"],["LETO","Base aérea Madrid–Torrejón",40.49178,-3.44838,618,3658,"04-22","Asfalto","118.4","medium_airport"],["LETP","Santo Tome Del Puerto",41.20312,-3.59047,1100,600,"12-30","Asfalto","123.550","small_airport"],["LETZ","Torozos",41.78632,-4.86362,847,930,"09-27","Tierra","","small_airport"],["LEVB","El Carrascal",41.82308,-4.89637,850,920,"05-23","Asfalto","","small_airport"],["LEVC","Valencia",39.48938,-0.482,73,3215,"04-22/12-30","Asfalto","120.1","large_airport"],["LEVD","Valladolid",41.70733,-4.85175,846,3005,"05-23/15-33","Asfalto","122.2","medium_airport"],["LEVE","Virgen de La Estrella",38.419,-6.35417,560,310,"06-24","Tierra","130.125","small_airport"],["LEVF","Villaframil",43.5525,-7.08778,15,1000,"08-26","Asfalto","123.500","small_airport"],["LEVT","Vitoria",42.88388,-2.72408,513,3500,"04-22","Asfalto","121.8","medium_airport"],["LEVX","Vigo",42.225,-8.62975,261,2385,"01-19","Asfalto","120.2","medium_airport"],["LEXJ","Seve Ballesteros-Santander",43.42675,-3.82253,5,2320,"11-29","Asfalto","118.375","medium_airport"],["LEZG","Zaragoza",41.66255,-1.02488,263,3718,"12-30/12R-30L","ASP","119.3","large_airport"],["LEZL","de Sevilla",37.41847,-5.8932,34,3362,"09-27","Asfalto","125.8","large_airport"],["LE080","Villanueva de Sigena",41.7274,-0.01698,188,338,"12-30","Tierra","","small_airport"],["LE082","Aren",42.27868,0.74177,615,200,"04-22","Tierra compactada","","small_airport"],["LECJ","Castejón de Monegros (forestal)",41.60945,-0.21868,452,750,"12-30","Tierra compactada","","small_airport"],["LE084","Cogullada",41.6877,-0.85315,205,700,"29-11","Asfalto","121.700","small_airport"],["LE086","Alerre",42.16892,-0.47695,500,250,"10-28","Tierra","","small_airport"],["LE147","Madridejos (Fumigación)",39.40092,-3.57758,710,1000,"08-26","Tierra","","small_airport"],["LE148","Urda (Fumigacion)",39.40815,-3.82008,0,550,"04-22","Tierra","","small_airport"],["LEAO","Almagro-FAMET militar",38.95395,-3.74195,630,0,"","","126.100","small_airport"],["LE297","Castelló de Rugat",38.8848,-0.3735,300,200,"09-27","Tierra","","small_airport"],["LE380","Grávalos -F PL%",42.14067,-2.0515,900,800,"14-32","Tierra","","small_airport"]];</script>
+<script>/* EFIS · motor de actitud y navegación
+   Marcos: dispositivo D (x derecha, y arriba de la pantalla, z saliendo de la pantalla, como el W3C);
+   tierra E = ENU (x este, y norte, z arriba). q gira vectores de D a E.
+   Filtro tipo Mahony: integra el giróscopo y corrige despacio con el acelerómetro,
+   quitando antes la aceleración centrípeta y longitudinal estimadas con el GPS
+   (si no, en un viraje coordinado el horizonte tendería a ponerse nivelado). */
+const AH = (() => {
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI, G = 9.80665;
+  const v3 = {
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => Math.hypot(a[0], a[1], a[2]),
+    unit: a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; },
+    scale: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  };
+  // cuaterniones [w,x,y,z]
+  const qmul = (a, b) => [
+    a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+  const qnorm = q => { const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(x => x / n); };
+  const qrot = (q, v) => { // D -> E
+    const p = qmul(qmul(q, [0, v[0], v[1], v[2]]), [q[0], -q[1], -q[2], -q[3]]); return [p[1], p[2], p[3]]; };
+  const qrotInv = (q, v) => qrot([q[0], -q[1], -q[2], -q[3]], v); // E -> D
+  // cuaternión que lleva el vector unitario a sobre b
+  function qFromTo(a, b) {
+    a = v3.unit(a); b = v3.unit(b); const c = v3.cross(a, b), d = v3.dot(a, b);
+    if (d < -0.9999) { const ax = Math.abs(a[0]) < 0.9 ? v3.unit(v3.cross(a, [1, 0, 0])) : v3.unit(v3.cross(a, [0, 1, 0])); return [0, ax[0], ax[1], ax[2]]; }
+    return qnorm([1 + d, c[0], c[1], c[2]]);
+  }
+  const wrap = a => ((a % 360) + 540) % 360 - 180;
+  const norm360 = a => ((a % 360) + 360) % 360;
+
+  function create() {
+    const S = {
+      q: [1, 0, 0, 0], bias: [0, 0, 0], ok: false,
+      // montaje (en el marco del dispositivo): delante, arriba y derecha del avión
+      fwd: [0, 0, -1], up: [0, 1, 0], right: [1, 0, 0], mounted: false, pitchTrim: 0,
+      gs: 0, gsPrev: 0, gsT: 0, along: 0, trk: NaN, gpsOk: false,
+      yawOff: 0, yawInit: false, slave: 'gps', compass: NaN,
+      kp: 1.2, ki: 0.02, gpsLag: 0.3, lastAcc: [0, 0, G], accSign: 1,
+      pitch: 0, roll: 0, hdg: 0, yawRate: 0, slip: 0, accTrust: 1,
+    };
+
+    // primera estimación con el acelerómetro: "arriba" en el dispositivo = aceleración medida
+    function init(acc) { S.q = qFromTo(acc, [0, 0, 1]); S.ok = true; }
+
+    // paso del filtro: gyro en °/s (W3C: alpha=z, beta=x, gamma=y) y acc incluyendo gravedad en m/s²
+    function step(gyroDeg, acc, dt) {
+      acc = v3.scale(acc, S.accSign); S.lastAcc = acc;
+      if (!S.ok) { init(acc); return; }
+      if (!(dt > 0) || dt > 0.5) dt = 0.02;
+      const w = [gyroDeg[0] * D2R - S.bias[0], gyroDeg[1] * D2R - S.bias[1], gyroDeg[2] * D2R - S.bias[2]];
+      // aceleración del avión que no es gravedad: centrípeta (ω × v) y cambio de velocidad sobre la trayectoria
+      let f = acc;
+      if (S.mounted && S.gs > 3) {
+        const vD = v3.scale(S.fwd, S.gs);
+        f = v3.sub(v3.sub(acc, v3.cross(w, vD)), v3.scale(S.fwd, S.along));
+      }
+      const fn = v3.norm(f);
+      // confianza en el acelerómetro: baja si la fuerza no se parece a 1 g (tirones, turbulencia)
+      const dev = Math.abs(fn - G) / G;
+      S.accTrust = dev < 0.06 ? 1 : dev < 0.2 ? (0.2 - dev) / 0.14 : 0;
+      // girando (sin GPS no se puede quitar la centrípeta): casi no se corrige con el acelerómetro mientras dura el giro
+      const giro = Math.abs(v3.dot(w, qrotInv(S.q, [0, 0, 1]))) * R2D;
+      const sinGps = !(S.mounted && S.gs > 3);
+      const girando = giro > 1.0 || Math.abs(S.roll) > 6;
+      S.turnHold = sinGps && girando ? Math.min(1, (S.turnHold || 0) + dt / 0.3) : Math.max(0, (S.turnHold || 0) - dt / 8);
+      const kp = S.kp * S.accTrust * (S.gs > 15 ? 0.35 : 1) * (1 - 0.995 * (S.turnHold || 0));
+      let corr = [0, 0, 0];
+      if (fn > 0.1 && kp > 0) {
+        const vEst = qrotInv(S.q, [0, 0, 1]);          // "arriba" estimado, en el dispositivo
+        const e = v3.cross(v3.unit(f), vEst);           // error entre medido y estimado
+        corr = v3.scale(e, kp);
+        S.bias = v3.sub(S.bias, v3.scale(e, S.ki * S.accTrust * (1 - (S.turnHold || 0)) * dt));
+      }
+      const wc = v3.add(w, corr);
+      const dq = qmul(S.q, [0, wc[0], wc[1], wc[2]]);
+      S.q = qnorm([S.q[0] + 0.5 * dq[0] * dt, S.q[1] + 0.5 * dq[1] * dt, S.q[2] + 0.5 * dq[2] * dt, S.q[3] + 0.5 * dq[3] * dt]);
+      // actitud del avión
+      const u = qrotInv(S.q, [0, 0, 1]);
+      S.pitch = Math.asin(Math.max(-1, Math.min(1, v3.dot(S.fwd, u)))) * R2D - S.pitchTrim;
+      S.roll = Math.atan2(-v3.dot(S.right, u), v3.dot(S.up, u)) * R2D;
+      S.yawRate = v3.dot(w, u) * R2D * -1; // + = virando a la derecha
+      // rumbo del giróscopo (arbitrario) + corrección
+      const fE = qrot(S.q, S.fwd);
+      const yawG = norm360(Math.atan2(fE[0], fE[1]) * R2D);
+      if (!S.yawInit) { S.yawOff = 0; S.yawInit = true; }
+      let ref = NaN;
+      if (S.slave === 'gps' && S.gpsOk && S.gs > 8 && isFinite(S.trk)) {
+        // la derrota GPS llega cada segundo y con retraso: se adelanta con el régimen de viraje
+        const age = Math.min(3, Math.max(0, (Date.now() - S.gsT) / 1000)) + S.gpsLag;
+        ref = S.trk + S.yawRate * age;
+      }
+      else if (S.slave === 'compass' && isFinite(S.compass)) ref = S.compass;
+      if (isFinite(ref)) {
+        const err = wrap(ref - (yawG + S.yawOff));
+        const k = Math.abs(err) > 45 && !S.slaved ? 1 : Math.min(1, dt / 12); // primera vez salta; después corrige despacio
+        S.yawOff += err * k; S.slaved = true;
+      }
+      S.hdg = norm360(yawG + S.yawOff);
+      // bola: gravedad aparente lateral
+      const ar = v3.dot(acc, S.right), au = v3.dot(acc, S.up);
+      S.slip = Math.max(-1, Math.min(1, -(ar / (Math.abs(au) || 1)) / 0.15));
+    }
+
+    // calibración de montaje: el avión está nivelado. Delante = hacia donde mira la parte trasera del móvil
+    // si está vertical, o hacia el borde superior si está tumbado.
+    function calibrate(acc) {
+      acc = v3.scale(acc, S.accSign);
+      const upD = v3.unit(acc);
+      S.q = qFromTo(upD, [0, 0, 1]); S.ok = true; S.bias = [0, 0, 0]; S.pitchTrim = 0;
+      const back = [0, 0, -1], top = [0, 1, 0];
+      let f = Math.abs(v3.dot(back, upD)) < 0.75 ? back : top;      // vertical → atrás; tumbado → arriba
+      f = v3.unit(v3.sub(f, v3.scale(upD, v3.dot(f, upD))));          // horizontal
+      S.fwd = f; S.up = upD; S.right = v3.unit(v3.cross(f, upD)); S.mounted = true; S.slaved = false;
+    }
+    function setBias(gDeg) { S.bias = [gDeg[0] * D2R, gDeg[1] * D2R, gDeg[2] * D2R]; }
+    function setHeading(h) { // ajuste manual (como el mando de un direccional)
+      const fE = qrot(S.q, S.fwd); const yawG = norm360(Math.atan2(fE[0], fE[1]) * R2D); S.yawOff = wrap(h - yawG);
+    }
+    function gps(gs, trk, t) {
+      if (S.gsT && t > S.gsT) { const a = (gs - S.gsPrev) / ((t - S.gsT) / 1000); S.along = S.along * 0.6 + Math.max(-3, Math.min(3, a)) * 0.4; }
+      S.gsPrev = gs; S.gsT = t; S.gs = gs; S.trk = trk; S.gpsOk = true;
+    }
+    return { S, step, calibrate, setHeading, gps, init, setBias };
+  }
+  return { create, qrot, qrotInv, qmul, qnorm, qFromTo, v3, D2R, R2D, G, wrap, norm360 };
+})();
+if (typeof module !== 'undefined') module.exports = AH;
+</script>
+<script>/* EFIS · navegación (VOR / ADF / DME / GPS) y base de datos de radioayudas
+   Las radioayudas se calculan con el GPS a partir de sus coordenadas: no se recibe ninguna señal de radio. */
+const NAV = (() => {
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI, RT = 6371000;
+  const norm360 = a => ((a % 360) + 360) % 360, wrap = a => ((a % 360) + 540) % 360 - 180;
+  function distBrg(la1, lo1, la2, lo2) {
+    const p1 = la1 * D2R, p2 = la2 * D2R, dp = p2 - p1, dl = (lo2 - lo1) * D2R;
+    const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+    const b = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * R2D;
+    return [2 * RT * Math.asin(Math.min(1, Math.sqrt(a))), norm360(b)];
+  }
+  // distancia lateral (m, + = a la derecha de la ruta) y distancia recorrida sobre la ruta
+  function xtk(o, d, p) {
+    const [d13, b13] = distBrg(o[0], o[1], p[0], p[1]), [, b12] = distBrg(o[0], o[1], d[0], d[1]);
+    const x = Math.asin(Math.sin(d13 / RT) * Math.sin((b13 - b12) * D2R)) * RT;
+    const at = Math.acos(Math.max(-1, Math.min(1, Math.cos(d13 / RT) / Math.cos(x / RT)))) * RT * (Math.cos((b13 - b12) * D2R) < 0 ? -1 : 1);
+    return {xtk: x, along: at, dtk: b12};
+  }
+  /* --- coordenadas: decimal, grados-minutos-segundos o formato AIP (413112N 0020612E) --- */
+  function coord(s, isLon) {
+    if (s == null) return NaN; s = String(s).trim().toUpperCase().replace(',', '.');
+    if (/^[-+]?\d+(\.\d+)?$/.test(s)) return +s;
+    let m = s.match(/^(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])$/);           // AIP compacto
+    if (m) { const v = +m[1] + m[2] / 60 + m[3] / 3600; return /[SW]/.test(m[4]) ? -v : v; }
+    m = s.match(/^(\d{2,3})(\d{2}(?:\.\d+)?)([NSEW])$/);                         // GGMM.mm
+    if (m) { const v = +m[1] + m[2] / 60; return /[SW]/.test(m[3]) ? -v : v; }
+    const h = (s.match(/[NSEW]/) || [''])[0], n = s.replace(/[NSEW]/g, ' ').match(/[\d.]+/g);
+    if (n && n.length) { const v = +n[0] + (+(n[1] || 0)) / 60 + (+(n[2] || 0)) / 3600; return /[SW]/.test(h) || /^-/.test(s) ? -v : v; }
+    return NaN;
+  }
+  /* --- importar CSV: tipo;ident;nombre;latitud;longitud;frecuencia --- */
+  function parseCSV(text) {
+    const out = [], err = [];
+    text.split(/\r?\n/).forEach((ln, i) => {
+      ln = ln.trim(); if (!ln || ln.startsWith('#')) return;
+      const sep = ln.includes(';') ? ';' : ln.includes('\t') ? '\t' : ',';
+      const c = ln.split(sep).map(x => x.trim().replace(/^"|"$/g, ''));
+      if (i === 0 && /tipo|type/i.test(c[0])) return;
+      if (c.length < 5) { err.push(i + 1); return; }
+      let t = c[0].toUpperCase(); if (/NDB|ADF/.test(t)) t = 'NDB'; else if (/VOR|DME|TACAN/.test(t)) t = 'VOR'; else if (/AD|AER|AIRP|LE/.test(t)) t = 'AD'; else t = 'WPT';
+      const la = coord(c[3]), lo = coord(c[4], true);
+      if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) { err.push(i + 1); return; }
+      out.push([t, c[1].toUpperCase(), c[2] || c[1], +la.toFixed(6), +lo.toFixed(6), c[5] || '']);
+    });
+    return {out, err};
+  }
+  return {distBrg, xtk, coord, parseCSV, norm360, wrap};
+})();
+if (typeof module !== 'undefined') module.exports = NAV;
+</script>
+<script>/* EFIS · interfaz, sensores y dibujo */
+(() => {
+const $ = id => document.getElementById(id);
+const {D2R, R2D, wrap, norm360} = AH;
+const NS = 'http://www.w3.org/2000/svg';
+const ah = AH.create();
+
+/* ---------- ajustes ---------- */
+const DEF = {spd:'kt', alt:'ft', vs:'fpm', dist:'NM', tema:'dia', varm:2, slave:'gps', dest:'auto', sel:0,
+  wdir:null, wspd:null, altOff:0, arcos:false, vs0:45, vfe:85, vno:110, vne:140, inst:0,
+  inm:'auto', navMode:'GPS', navSt:null, obs:0, route:null, cdiNM:2,
+  al:{on:true, bank:45, pup:20, pdn:-15, vs:-1500, gps:true, ruta:true, lleg:true, altMin:null}};
+let C = Object.assign({}, DEF);
+try { Object.assign(C, JSON.parse(localStorage.getItem('efis_cfg') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('efis_cfg', JSON.stringify(C)); } catch (e) {} };
+
+/* ---------- unidades ---------- */
+const U = {
+  spd: {kt: [1.943844, 'kt'], kmh: [3.6, 'km/h'], mph: [2.236936, 'mph']},
+  alt: {ft: [3.28084, 'ft'], m: [1, 'm']},
+  vs: {fpm: [196.8504, 'ft/min'], ms: [1, 'm/s']},
+  dist: {NM: [1 / 1852, 'NM'], km: [1 / 1000, 'km']},
+};
+const cv = (k, v) => v * U[k][C[k]][0], ul = k => U[k][C[k]][1];
+const pad3 = h => String(Math.round(norm360(h)) % 360).padStart(3, '0');
+
+/* ---------- estado de vuelo ---------- */
+const F = {gs: 0, trk: NaN, alt: NaN, vs: 0, lat: NaN, lon: NaN, acc: NaN, gpsT: 0, sensT: 0, demo: false, started: false};
+const altHist = [];
+
+/* ---------- utilidades SVG ---------- */
+function el(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
+function txt(x, y, s, at, parent) { const e = el('text', Object.assign({x, y}, at), parent); e.textContent = s; return e; }
+const P = (cx, cy, r, deg) => [cx + r * Math.sin(deg * D2R), cy - r * Math.cos(deg * D2R)];
+
+function tornillo(g, x, y, r) {
+  el('circle', {cx: x, cy: y, r: r + 6, fill: '#26292d'}, g);
+  el('circle', {cx: x, cy: y, r, fill: `url(#${PF}gScrew)`, stroke: '#1d1f22', 'stroke-width': 3}, g);
+  el('path', {d: `M${x - r * .55},${y}H${x + r * .55}M${x},${y - r * .55}V${y + r * .55}`, stroke: '#15171a', 'stroke-width': r * .2, 'stroke-linecap': 'round'}, g);
+}
+let PF = '';
+function defsComunes(svg) {
+  PF = svg.id; const d = el('defs', {}, svg);
+  d.innerHTML = `
+  <radialGradient id="${PF}gScrew" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#8a8f96"/><stop offset="1" stop-color="#3c4046"/></radialGradient>
+  <radialGradient id="${PF}gKnob" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#d9dde2"/><stop offset=".6" stop-color="#9aa0a7"/><stop offset="1" stop-color="#5b6067"/></radialGradient>
+  <linearGradient id="${PF}gBezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e54"/><stop offset="1" stop-color="#33363b"/></linearGradient>
+  <radialGradient id="${PF}gBall" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient>`;
+  return d;
+}
+function mando(g, x, y, r) {
+  el('circle', {cx: x, cy: y, r: r + 6, fill: '#202225'}, g);
+  el('circle', {cx: x, cy: y, r, fill: '#2b2e32', stroke: '#6b7077', 'stroke-width': r * .22, 'stroke-dasharray': '3 4'}, g);
+  el('circle', {cx: x, cy: y, r: r * .62, fill: `url(#${PF}gKnob)`, stroke: '#4a4e54', 'stroke-width': 3}, g);
+}
+
+/* marco común de los instrumentos redondos (como el girodireccional) */
+function marco(svg) {
+  const b = el('g', {}, svg);
+  el('rect', {x: 15, y: 15, width: 970, height: 970, rx: 120, fill: `url(#${PF}gBezel)`, stroke: '#24272b', 'stroke-width': 6}, b);
+  [[115, 115], [885, 115], [115, 885]].forEach(([x, y]) => tornillo(b, x, y, 40));
+  [[60, 330], [60, 670], [940, 330], [940, 670], [330, 60], [670, 60], [330, 940], [670, 940]].forEach(([x, y]) => el('circle', {cx: x, cy: y, r: 9, fill: '#2a2d31', stroke: '#5a5e64', 'stroke-width': 2}, b));
+  el('circle', {cx: 500, cy: 500, r: 452, fill: '#222427', stroke: '#5c6066', 'stroke-width': 6}, b);
+  el('circle', {cx: 500, cy: 500, r: 425, fill: '#000'}, b);
+  return b;
+}
+function marcoFin(svg, b, knobFn, kx = 885, ky = 885) {
+  if (kx !== 500) el('rect', {x: 395, y: 928, width: 210, height: 40, rx: 6, fill: '#2a2d31'}, b);
+  if (kx !== 500) txt(500, 955, 'AEROCLUB ANOIA', {'text-anchor': 'middle', 'font-size': 20, fill: '#80858c', 'font-weight': 700, 'letter-spacing': 2, 'font-family': 'Arial,sans-serif'}, b);
+  const k = el('g', {style: 'cursor:pointer', 'data-int': 1}, svg); mando(k, kx, ky, 72);
+  if (knobFn) knobDrag(k, svg, knobFn);
+  return k;
+}
+
+/* =========================================================
+   1. GIRODIRECCIONAL / HSI
+   ========================================================= */
+const HSI = {};
+function buildHSI() {
+  const svg = $('svgHSI'); svg.innerHTML = ''; defsComunes(svg);
+  const b = marco(svg);
+  // tarjeta giratoria
+  const card = el('g', {}, svg); HSI.card = card;
+  for (let d = 0; d < 360; d += 5) {
+    const big = d % 30 === 0, mid = d % 10 === 0, L = big ? 62 : mid ? 44 : 26, w = big ? 9 : mid ? 6 : 4;
+    const [x1, y1] = P(500, 500, 415, d), [x2, y2] = P(500, 500, 415 - L, d);
+    el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': w, 'stroke-linecap': 'round'}, card);
+  }
+  const lab = {0: 'N', 90: 'E', 180: 'S', 270: 'W'};
+  for (let d = 0; d < 360; d += 30) {
+    const t = lab[d] || String(d / 10), [x, y] = P(500, 500, 312, d);
+    txt(x, y, t, {'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': lab[d] ? 66 : 62, 'font-weight': 700, fill: '#fff', transform: `rotate(${d} ${x} ${y})`, 'font-family': 'Arial,Helvetica,sans-serif'}, card);
+  }
+  // marca SEL (pajarita cian), rumbo al destino (verde) y viento (azul)
+  HSI.bug = el('g', {}, card);
+  el('path', {d: 'M-34,-418 L-34,-372 L0,-396 L34,-372 L34,-418 L0,-396 Z', fill: '#3fd7f2', stroke: '#0b5866', 'stroke-width': 2}, HSI.bug);
+  HSI.brg = el('g', {}, card);
+  el('path', {d: 'M0,-345 L-26,-395 L26,-395 Z', fill: '#2ee05a', stroke: '#0a5a22', 'stroke-width': 2}, HSI.brg);
+  HSI.wnd = el('g', {}, card);
+  el('path', {d: 'M0,-345 L0,-400 M-12,-366 L0,-345 L12,-366', fill: 'none', stroke: '#2f6bff', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, HSI.wnd);
+  // fijo: triángulos naranjas cada 45° (el de arriba es la línea de fe)
+  for (let d = 0; d < 360; d += 45) {
+    const g = el('g', {transform: `rotate(${d} 500 500)`}, svg);
+    el('path', {d: 'M500,92 L476,52 L524,52 Z', fill: '#ff7a1a'}, g);
+  }
+  // avión amarillo (silueta)
+  el('path', {d: 'M500,248 C508,262 512,290 512,330 L512,420 L668,520 L668,560 L512,520 L512,640 L548,700 L548,712 L522,705 L516,690 L506,712 L500,700 L494,712 L484,690 L478,705 L452,712 L452,700 L488,640 L488,520 L332,560 L332,520 L488,420 L488,330 C488,290 492,262 500,248 Z',
+    fill: 'none', stroke: '#f2c21b', 'stroke-width': 7, 'stroke-linejoin': 'round'}, svg);
+  const f = {'font-family': 'Consolas,Menlo,monospace', 'font-weight': 700};
+  HSI.wl = txt(338, 362, 'WIND', Object.assign({'font-size': 44, fill: '#2f6bff', 'text-anchor': 'middle'}, f), svg);
+  HSI.wd = txt(338, 412, '---°', Object.assign({'font-size': 44, fill: '#2f6bff', 'text-anchor': 'middle'}, f), svg);
+  HSI.ws = txt(338, 462, '--', Object.assign({'font-size': 44, fill: '#2f6bff', 'text-anchor': 'middle'}, f), svg);
+  txt(662, 362, 'SEL', Object.assign({'font-size': 44, fill: '#3fd7f2', 'text-anchor': 'middle'}, f), svg);
+  HSI.sel = txt(662, 412, '000°', Object.assign({'font-size': 44, fill: '#3fd7f2', 'text-anchor': 'middle'}, f), svg);
+  txt(500, 492, 'HDG', Object.assign({'font-size': 44, fill: '#fff', 'text-anchor': 'middle'}, f), svg);
+  HSI.hdg = txt(500, 545, '000°', Object.assign({'font-size': 48, fill: '#fff', 'text-anchor': 'middle'}, f), svg);
+  txt(352, 622, 'To:', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
+  HSI.to = txt(352, 672, '----', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
+  HSI.du = txt(648, 622, 'NM', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
+  HSI.dv = txt(648, 672, '---', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
+  HSI.knob = marcoFin(svg, b, d => { C.sel = norm360(Math.round(C.sel + d)); save(); });
+}
+function drawHSI() {
+  const h = magHdg();
+  HSI.card.setAttribute('transform', `rotate(${(-h).toFixed(2)} 500 500)`);
+  HSI.bug.setAttribute('transform', `translate(500 500) rotate(${C.sel})`);
+  HSI.hdg.textContent = pad3(h) + '°'; HSI.sel.textContent = pad3(C.sel) + '°';
+  if (C.wdir != null && C.wspd != null) {
+    HSI.wd.textContent = pad3(C.wdir) + '°'; HSI.ws.textContent = Math.round(cv('spd', C.wspd / 1.943844));
+    HSI.wnd.setAttribute('transform', `translate(500 500) rotate(${C.wdir + 180})`); HSI.wnd.style.display = '';
+  } else { HSI.wd.textContent = '---°'; HSI.ws.textContent = '--'; HSI.wnd.style.display = 'none'; }
+  const D = destino();
+  if (D) {
+    HSI.to.textContent = D.ad[0].slice(0, 5); HSI.du.textContent = ul('dist'); HSI.dv.textContent = fmtD(D.dist);
+    HSI.brg.setAttribute('transform', `translate(500 500) rotate(${norm360(D.brg - C.varm)})`); HSI.brg.style.display = '';
+  } else { HSI.to.textContent = '----'; HSI.dv.textContent = '---'; HSI.brg.style.display = 'none'; }
+}
+
+/* =========================================================
+   2. HORIZONTE ARTIFICIAL
+   ========================================================= */
+const AI = {};
+function buildAI() {
+  const svg = $('svgAI'); svg.innerHTML = ''; const d = defsComunes(svg);
+  el('clipPath', {id: 'cAI'}, d).appendChild(el('circle', {cx: 500, cy: 500, r: 352}));
+  el('clipPath', {id: 'cAIring'}, d).appendChild(el('circle', {cx: 500, cy: 500, r: 425}));
+  const b = marco(svg);
+  // anillo de alabeo (gira con el avión)
+  const ring = el('g', {'clip-path': 'url(#cAIring)'}, svg); AI.ring = ring;
+  el('rect', {x: -300, y: -300, width: 1600, height: 800, fill: '#2a78c9'}, ring);
+  el('rect', {x: -300, y: 500, width: 1600, height: 800, fill: '#7a4a10'}, ring);
+  [10, 20, 30, 45, 60, -10, -20, -30, -45, -60].forEach(a => {
+    const L = Math.abs(a) === 30 || Math.abs(a) === 60 ? 58 : 38, w = Math.abs(a) >= 30 ? 11 : 8;
+    const [x1, y1] = P(500, 500, 420, a), [x2, y2] = P(500, 500, 420 - L, a);
+    el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': w}, ring);
+  });
+  el('circle', {cx: 500, cy: 500, r: 356, fill: 'none', stroke: '#1a1a1a', 'stroke-width': 8}, svg);
+  // esfera de cabeceo
+  const ball = el('g', {'clip-path': 'url(#cAI)'}, svg);
+  AI.pitch = el('g', {}, ball);
+  el('rect', {x: -500, y: -1500, width: 2000, height: 2000, fill: '#2a78c9'}, AI.pitch);
+  el('rect', {x: -500, y: 500, width: 2000, height: 2000, fill: '#7a4a10'}, AI.pitch);
+  el('line', {x1: -500, y1: 500, x2: 1500, y2: 500, stroke: '#fff', 'stroke-width': 6}, AI.pitch);
+  AI.ppd = 6.8;
+  for (let p = 5; p <= 40; p += 5) {
+    [1, -1].forEach(s => {
+      const y = 500 - s * p * AI.ppd, w = p % 10 === 0 ? 150 : 70;
+      el('line', {x1: 500 - w / 2, y1: y, x2: 500 + w / 2, y2: y, stroke: '#fff', 'stroke-width': 5}, AI.pitch);
+      if (p % 10 === 0) [-1, 1].forEach(k => txt(500 + k * (w / 2 + 45), y + 14, p, {'font-size': 38, fill: '#fff', 'font-weight': 700, 'text-anchor': 'middle', 'font-family': 'Arial,sans-serif'}, AI.pitch));
+    });
+  }
+  [-60, -35, -15, 15, 35, 60].forEach(a => el('line', {x1: 500, y1: 500, x2: 500 + Math.tan(a * D2R) * 400, y2: 900, stroke: '#fff', 'stroke-opacity': .5, 'stroke-width': 3}, AI.pitch));
+  el('path', {d: 'M500,240 L478,280 L522,280 Z', fill: '#f2a81b'}, AI.pitch);
+  // índice rojo fijo
+  el('path', {d: 'M500,118 L470,66 L530,66 Z', fill: '#e01818', stroke: '#000', 'stroke-width': 2}, svg);
+  // avión fijo
+  AI.plane = el('g', {}, svg); const yS = '#f2c21b';
+  el('path', {d: 'M410,500 L455,500 L470,530 Q500,565 530,530 L545,500 L590,500', fill: 'none', stroke: yS, 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, AI.plane);
+  el('line', {x1: 300, y1: 500, x2: 395, y2: 500, stroke: yS, 'stroke-width': 14, 'stroke-linecap': 'round'}, AI.plane);
+  el('line', {x1: 605, y1: 500, x2: 700, y2: 500, stroke: yS, 'stroke-width': 14, 'stroke-linecap': 'round'}, AI.plane);
+  el('line', {x1: 500, y1: 500, x2: 500, y2: 852, stroke: yS, 'stroke-width': 12}, AI.plane);
+  el('circle', {cx: 500, cy: 500, r: 9, fill: yS}, AI.plane);
+  const fal = el('g', {}, svg);
+  const yc = 745, rc = 455, dx = Math.sqrt(rc * rc - (yc - 500) ** 2);
+  el('path', {d: `M${500 - dx},${yc} H${500 + dx} A${rc},${rc} 0 0 1 ${500 - dx},${yc} Z`, fill: `url(#${PF}gBezel)`}, fal);
+  el('line', {x1: 500 - dx + 4, y1: yc, x2: 500 + dx - 4, y2: yc, stroke: '#141618', 'stroke-width': 8}, fal);
+  el('line', {x1: 500 - dx + 14, y1: yc + 9, x2: 500 + dx - 14, y2: yc + 9, stroke: '#5c6066', 'stroke-width': 2.5, 'stroke-opacity': .7}, fal);
+  tornillo(fal, 885, 885, 40);
+  AI.knob = marcoFin(svg, b, d => { ah.S.pitchTrim = Math.max(-10, Math.min(10, ah.S.pitchTrim + d / 4)); }, 500, 850);
+}
+function drawAI() {
+  const r = ah.S.roll, p = ah.S.pitch, off = Math.max(-40, Math.min(40, p)) * AI.ppd;
+  AI.ring.setAttribute('transform', `rotate(${(-r).toFixed(2)} 500 500)`);
+  AI.pitch.setAttribute('transform', `rotate(${(-r).toFixed(2)} 500 500) translate(0 ${off.toFixed(1)})`);
+}
+
+/* =========================================================
+   3. EFIS (pantalla primaria)
+   ========================================================= */
+const EF = {};
+function buildEFIS() {
+  const svg = $('svgEFIS'); svg.innerHTML = ''; const d = defsComunes(svg);
+  const W = 1000, H = 610, cx = 470, cy = 300;
+  el('clipPath', {id: 'cEF'}, d).appendChild(el('rect', {x: 34, y: 34, width: 932, height: 520, rx: 6}));
+  el('clipPath', {id: 'cSpd'}, d).appendChild(el('rect', {x: 34, y: 112, width: 130, height: 380}));
+  el('clipPath', {id: 'cAlt'}, d).appendChild(el('rect', {x: 760, y: 112, width: 120, height: 380}));
+  el('clipPath', {id: 'cHdg'}, d).appendChild(el('rect', {x: 240, y: 34, width: 460, height: 70}));
+  el('clipPath', {id: 'cDrum'}, d).appendChild(el('rect', {x: 0, y: -46, width: 80, height: 92}));
+  el('rect', {x: 6, y: 6, width: W - 12, height: H - 12, rx: 28, fill: '#151618', stroke: '#2b2d30', 'stroke-width': 4}, svg);
+  const scr = el('g', {'clip-path': 'url(#cEF)'}, svg);
+  EF.cx = cx; EF.cy = cy; EF.ppd = 9;
+  // horizonte
+  EF.hz = el('g', {}, scr);
+  el('rect', {x: -1500, y: -3000, width: 4000, height: 3000 + cy, fill: '#5aa7dc'}, EF.hz);
+  el('rect', {x: -1500, y: cy, width: 4000, height: 3000, fill: '#c38b33'}, EF.hz);
+  el('line', {x1: -1500, y1: cy, x2: 2500, y2: cy, stroke: '#fff', 'stroke-width': 3}, EF.hz);
+  for (let p = -40; p <= 40; p += 5) {
+    if (!p) continue; const y = cy - p * EF.ppd, w = p % 10 === 0 ? 170 : 80;
+    el('line', {x1: cx - w / 2, y1: y, x2: cx + w / 2, y2: y, stroke: '#fff', 'stroke-width': 3}, EF.hz);
+    if (p % 10 === 0) txt(cx, y - 8, Math.abs(p), {'text-anchor': 'middle', 'font-size': 26, fill: '#fff', 'font-family': 'Arial,sans-serif'}, EF.hz);
+  }
+  el('path', {d: `M${cx},${cy - 195} l-14,20 h28 z`, fill: '#ffe11a'}, EF.hz);
+  // arco de alabeo (fijo)
+  const R = 190; let a = '';
+  const [ax1, ay1] = P(cx, cy, R, -60), [ax2, ay2] = P(cx, cy, R, 60);
+  el('path', {d: `M${ax1},${ay1} A${R},${R} 0 0 1 ${ax2},${ay2}`, fill: 'none', stroke: '#fff', 'stroke-width': 3}, scr);
+  [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60].forEach(t => { const L = Math.abs(t) % 30 === 0 ? 34 : 20, [x1, y1] = P(cx, cy, R, t), [x2, y2] = P(cx, cy, R + L, t); el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 3}, scr); });
+  el('path', {d: `M${cx},${cy - R} l-12,-18 h24 z`, fill: '#fff'}, scr);
+  // avión
+  el('path', {d: `M${cx - 120},${cy} H${cx - 18} M${cx + 18},${cy} H${cx + 120} M${cx},${cy - 18} V${cy - 72}`, stroke: '#ffe11a', 'stroke-width': 4, fill: 'none'}, scr);
+  el('circle', {cx, cy, r: 18, fill: 'none', stroke: '#ffe11a', 'stroke-width': 4}, scr);
+  // rumbo (cinta superior)
+  el('rect', {x: 240, y: 34, width: 460, height: 76, fill: '#0b2236', 'fill-opacity': .35}, scr);
+  EF.hdgTape = el('g', {}, el('g', {'clip-path': 'url(#cHdg)'}, scr));
+  for (let h = -60; h <= 420; h += 5) {
+    const x = cx + h * 7.2, big = h % 10 === 0;
+    el('line', {x1: x, y1: 104, x2: x, y2: big ? 82 : 92, stroke: '#fff', 'stroke-width': 2.5}, EF.hdgTape);
+    if (big) txt(x, 74, String(norm360(h)).padStart(2, '0').replace(/^0(\d)$/, '0$1'), {'text-anchor': 'middle', 'font-size': 22, fill: '#fff', 'font-family': 'Arial,sans-serif'}, EF.hdgTape);
+  }
+  el('path', {d: `M${cx - 38},38 h76 v34 h-28 l-10,12 l-10,-12 h-28 z`, fill: '#000'}, scr);
+  EF.hdg = txt(cx, 65, '000', {'text-anchor': 'middle', 'font-size': 30, fill: '#fff', 'font-weight': 700, 'font-family': 'Arial,sans-serif'}, scr);
+  // velocidad
+  el('rect', {x: 34, y: 112, width: 130, height: 380, fill: '#5a2e14'}, scr);
+  EF.spdTape = el('g', {}, el('g', {'clip-path': 'url(#cSpd)'}, scr));
+  EF.spdBands = el('g', {}, EF.spdTape);
+  EF.sppu = 7; // px por unidad
+  for (let v = 0; v <= 400; v += 5) {
+    const y = -v * EF.sppu; const big = v % 10 === 0;
+    el('line', {x1: 132, y1: y, x2: big ? 112 : 122, y2: y, stroke: '#fff', 'stroke-width': 3}, EF.spdTape);
+    if (big) txt(100, y + 13, v, {'text-anchor': 'end', 'font-size': 36, fill: '#fff', 'font-family': 'Arial,sans-serif'}, EF.spdTape);
+  }
+  el('path', {d: `M140,${cy} l18,-24 h102 v48 h-102 z`, fill: '#000', stroke: '#fff', 'stroke-width': 2}, scr);
+  EF.spd = txt(250, cy + 20, '0', {'text-anchor': 'end', 'font-size': 56, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  EF.spdU = txt(170, cy + 68, 'kt', {'font-size': 32, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  EF.spdL = txt(170, cy - 36, 'GS', {'font-size': 22, fill: '#fff', 'font-weight': 700, 'font-family': 'Arial,sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke'}, scr);
+  // altitud
+  el('rect', {x: 760, y: 112, width: 120, height: 380, fill: '#1c2c8c'}, scr);
+  EF.altTape = el('g', {}, el('g', {'clip-path': 'url(#cAlt)'}, scr));
+  EF.appu = 0.7; EF.altStep = 100;
+  EF.altLabels = [];
+  for (let i = 0; i < 12; i++) { EF.altLabels.push(txt(870, 0, '', {'text-anchor': 'end', 'font-size': 30, fill: '#fff', 'font-family': 'Arial,sans-serif'}, EF.altTape)); }
+  EF.altTicks = el('path', {stroke: '#fff', 'stroke-width': 3}, EF.altTape);
+  el('path', {d: `M890,${cy} l-18,-26 h-130 v52 h130 z`, fill: '#000', stroke: '#fff', 'stroke-width': 2}, scr);
+  EF.altBig = txt(805, cy + 20, '0', {'text-anchor': 'end', 'font-size': 54, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  const drum = el('g', {transform: `translate(805 ${cy})`}, scr);
+  el('rect', {x: 0, y: -46, width: 72, height: 92, fill: '#000', stroke: '#fff', 'stroke-width': 2}, drum);
+  EF.drum = el('g', {}, el('g', {'clip-path': 'url(#cDrum)'}, drum));
+  EF.altU = txt(820, 104, 'ft', {'text-anchor': 'middle', 'font-size': 17, fill: '#fff', 'font-family': 'Arial,sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke'}, scr);
+  // variómetro
+  EF.vsScale = el('g', {}, scr);
+  EF.vsPtr = el('path', {d: 'M0,0 l24,-14 v28 z', fill: '#f7a1b5'}, scr);
+  el('rect', {x: 770, y: 40, width: 120, height: 50, fill: '#000'}, scr);
+  EF.vs = txt(880, 76, '+0.0', {'text-anchor': 'end', 'font-size': 30, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  EF.vsU = txt(960, 76, 'm/s', {'text-anchor': 'end', 'font-size': 24, fill: '#fff', 'font-family': 'Arial,sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke'}, scr);
+  // cajas inferiores y bola
+  el('rect', {x: 34, y: 500, width: 200, height: 54, fill: '#000'}, scr);
+  txt(46, 538, 'TRK', {'font-size': 30, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  EF.trk = txt(222, 538, '---', {'text-anchor': 'end', 'font-size': 30, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  el('rect', {x: 740, y: 500, width: 226, height: 54, fill: '#000'}, scr);
+  EF.gpsBox = txt(955, 538, 'GPS', {'text-anchor': 'end', 'font-size': 26, fill: '#fff', 'font-family': 'Arial,sans-serif'}, scr);
+  el('rect', {x: cx - 70, y: 516, width: 140, height: 38, rx: 6, fill: '#cbbd8a', 'fill-opacity': .9}, scr);
+  el('line', {x1: cx - 22, y1: 518, x2: cx - 22, y2: 552, stroke: '#000', 'stroke-width': 4}, scr);
+  el('line', {x1: cx + 22, y1: 518, x2: cx + 22, y2: 552, stroke: '#000', 'stroke-width': 4}, scr);
+  EF.ball = el('circle', {cx, cy: 535, r: 16, fill: `url(#${PF}gBall)`}, scr);
+  // botones bajo la pantalla
+  const bt = (x, t, fn) => { const g = el('g', {style: 'cursor:pointer'}, svg); el('rect', {x, y: 560, width: 96, height: 30, fill: '#c9c3a3'}, g); txt(x + 48, 582, t, {'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#333', 'font-family': 'Arial,sans-serif'}, g); g.addEventListener('click', fn); };
+  bt(cx - 100, 'CAL', () => abrirCal()); bt(cx + 4, 'ALT', () => ajustarAlt());
+  buildVsScale(); buildBands();
+}
+function buildVsScale() {
+  const g = EF.vsScale; g.innerHTML = ''; const x = 905;
+  const ms = C.vs === 'ms', max = ms ? 10 : 2000, step = ms ? 5 : 500;
+  EF.vsMax = max; EF.vsH = 190;
+  el('line', {x1: x, y1: EF.cy - EF.vsH, x2: x, y2: EF.cy + EF.vsH, stroke: '#fff', 'stroke-width': 3}, g);
+  for (let v = -max; v <= max; v += step) {
+    const y = EF.cy - v / max * EF.vsH;
+    el('line', {x1: x - 14, y1: y, x2: x, y2: y, stroke: '#fff', 'stroke-width': 3}, g);
+    txt(x + 10, y + 10, ms ? Math.abs(v) : Math.abs(v / 100), {'font-size': 28, fill: '#fff', 'font-family': 'Arial,sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke'}, g);
+  }
+}
+function buildBands() {
+  const g = EF.spdBands; g.innerHTML = ''; if (!C.arcos) return;
+  const k = U.spd[C.spd][0] / 1.943844, y = v => -v * k * EF.sppu; // valores guardados en kt
+  el('rect', {x: 132, y: y(C.vfe), width: 10, height: y(C.vs0) - y(C.vfe), fill: '#fff'}, g);
+  el('rect', {x: 142, y: y(C.vno), width: 12, height: y(C.vs0 + 5) - y(C.vno), fill: '#22c55e'}, g);
+  el('rect', {x: 142, y: y(C.vne), width: 12, height: y(C.vno) - y(C.vne), fill: '#facc15'}, g);
+  el('rect', {x: 132, y: y(C.vne) - 4, width: 22, height: 6, fill: '#ef4444'}, g);
+}
+function drawEFIS() {
+  const r = ah.S.roll, p = Math.max(-40, Math.min(40, ah.S.pitch)), cx = EF.cx, cy = EF.cy;
+  EF.hz.setAttribute('transform', `rotate(${(-r).toFixed(2)} ${cx} ${cy}) translate(0 ${(p * EF.ppd).toFixed(1)})`);
+  const h = magHdg();
+  let hh = h; if (hh > 300) hh -= 360;
+  EF.hdgTape.setAttribute('transform', `translate(${(-hh * 7.2).toFixed(1)} 0)`);
+  EF.hdg.textContent = pad3(h);
+  const sp = cv('spd', F.gs);
+  EF.spdTape.setAttribute('transform', `translate(0 ${(cy + sp * EF.sppu).toFixed(1)})`);
+  EF.spd.textContent = Math.round(sp); EF.spdU.textContent = ul('spd');
+  // altitud
+  const alt = isFinite(F.alt) ? cv('alt', F.alt) : 0, step = C.alt === 'ft' ? 100 : 20, ppu = C.alt === 'ft' ? 0.7 : 2.5;
+  const base = Math.floor(alt / step) * step; let dd = '';
+  EF.altLabels.forEach((t, i) => { const v = base + (i - 5) * step, y = cy - (v - alt) * ppu; t.setAttribute('y', (y + 10).toFixed(1)); t.textContent = v % (step * 5) === 0 || C.alt === 'm' ? v : ''; });
+  for (let i = -6; i <= 6; i++) { const v = base + i * step / 2, y = cy - (v - alt) * ppu; dd += `M760,${y.toFixed(1)}h${v % step === 0 ? 22 : 12}`; }
+  EF.altTicks.setAttribute('d', dd);
+  for (let i = 0; i < 12; i++) { const v = base + (i - 5) * step; EF.altLabels[i].textContent = v; }
+  const big = Math.floor(alt / 100), rest = alt - big * 100;
+  EF.altBig.textContent = isFinite(F.alt) ? (big === 0 && alt < 0 ? '-0' : big) : '---';
+  let dr = ''; const s20 = C.alt === 'ft' ? 20 : 10;
+  for (let k = -2; k <= 2; k++) { const v = Math.floor(rest / s20) * s20 + k * s20, y = -(v - rest) / s20 * 38; dr += `<text x="66" y="${(y + 13).toFixed(1)}" text-anchor="end" font-size="36" fill="#fff" font-family="Arial,sans-serif">${String(((v % 100) + 100) % 100).padStart(2, '0')}</text>`; }
+  EF.drum.innerHTML = isFinite(F.alt) ? dr : '';
+  EF.altU.textContent = ul('alt') + ' · GPS';
+  // variómetro
+  const vs = cv('vs', F.vs), vy = Math.max(-1, Math.min(1, vs / EF.vsMax)) * EF.vsH;
+  EF.vsPtr.setAttribute('transform', `translate(882 ${(cy - vy).toFixed(1)})`);
+  EF.vs.textContent = C.vs === 'ms' ? (vs >= 0 ? '+' : '') + vs.toFixed(1) : (vs >= 0 ? '+' : '') + Math.round(vs / 10) * 10;
+  EF.vsU.textContent = ul('vs');
+  EF.trk.textContent = isFinite(F.trk) && F.gs > 2 ? pad3(F.trk - C.varm) + '°' : '---';
+  EF.gpsBox.textContent = F.gpsT && Date.now() - F.gpsT < 5000 ? `GPS ±${Math.round(cv('alt', F.acc || 0))} ${ul('alt')}` : 'SIN GPS';
+  EF.ball.setAttribute('cx', (cx + ah.S.slip * 48).toFixed(1));
+}
+
+/* =========================================================
+   4. NAV: VOR / ADF / DME / GPS (todo en uno)
+   ========================================================= */
+let NDB = [];
+try { NDB = JSON.parse(localStorage.getItem('efis_navdb') || '[]'); } catch (e) {}
+const puntos = () => NDB.concat(AD.map(a => ['AD', a[0], a[1], a[2], a[3], a[8] || '']));
+const NV = {};
+function buildNAV() {
+  const svg = $('svgNAV'); svg.innerHTML = ''; defsComunes(svg);
+  const b = marco(svg), R = 322, cy = 505;
+  const mono = {'font-family': 'Consolas,Menlo,monospace', 'font-weight': 700};
+  // tarjeta
+  NV.card = el('g', {}, svg);
+  el('circle', {cx: 500, cy, r: R + 4, fill: 'none', stroke: '#fff', 'stroke-width': 3}, NV.card);
+  for (let d = 0; d < 360; d += 5) {
+    const big = d % 30 === 0, mid = d % 10 === 0, L = big ? 44 : mid ? 32 : 18;
+    const [x1, y1] = P(500, cy, R, d), [x2, y2] = P(500, cy, R - L, d);
+    el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': big ? 7 : mid ? 5 : 3}, NV.card);
+  }
+  const lab = {0: 'N', 90: 'E', 180: 'S', 270: 'W'};
+  for (let d = 0; d < 360; d += 30) { const t = lab[d] || String(d / 10), [x, y] = P(500, cy, R - 78, d);
+    txt(x, y, t, {'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 50, 'font-weight': 700, fill: '#fff', transform: `rotate(${d} ${x} ${y})`, 'font-family': 'Arial,sans-serif'}, NV.card); }
+  NV.bug = el('g', {}, NV.card);
+  el('path', {d: `M-28,${-R - 4} L-28,${-R + 34} L0,${-R + 15} L28,${-R + 34} L28,${-R - 4} L0,${-R + 15} Z`, fill: '#3fd7f2'}, NV.bug);
+  // escala de desviación y círculo central
+  el('circle', {cx: 500, cy, r: 118, fill: 'none', stroke: '#fff', 'stroke-width': 4}, svg);
+  NV.dots = el('g', {}, svg);
+  [-2, -1, 1, 2].forEach(k => el('circle', {cx: 500 + k * 72, cy, r: 13, fill: 'none', stroke: '#fff', 'stroke-width': 4}, NV.dots));
+  // aguja de marcación (cian)
+  NV.brg = el('g', {}, svg);
+  el('path', {d: `M0,${-R + 22} L-26,${-R + 62} L-9,${-R + 58} L-9,-150 L9,-150 L9,${-R + 58} L26,${-R + 62} Z`, fill: '#3fd7f2'}, NV.brg);
+  el('rect', {x: -9, y: 150, width: 18, height: R - 172, fill: '#3fd7f2'}, NV.brg);
+  // flecha de curso, barra de desviación y TO/FROM (magenta)
+  NV.crs = el('g', {}, svg);
+  el('path', {d: `M0,${-R + 36} L-30,${-R + 96} L-11,${-R + 92} L-11,-150 L11,-150 L11,${-R + 92} L30,${-R + 96} Z`, fill: '#ff2bd6'}, NV.crs);
+  el('rect', {x: -11, y: 150, width: 22, height: R - 186, fill: '#ff2bd6'}, NV.crs);
+  NV.dev = el('rect', {x: -11, y: -142, width: 22, height: 284, fill: '#ff2bd6'}, NV.crs);
+  NV.tf = el('path', {d: 'M0,-95 L-24,-60 L24,-60 Z', fill: '#ff2bd6'}, NV.crs);
+  // avión
+  el('path', {d: 'M500,455 C506,462 508,472 508,488 L548,500 L548,512 L508,508 L505,530 L520,538 L520,546 L500,542 L480,546 L480,538 L495,530 L492,508 L452,512 L452,500 L492,488 C492,472 494,462 500,455 Z', fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round'}, svg);
+  NV.src = txt(500, cy - 150, 'GPS', Object.assign({'text-anchor': 'middle', 'font-size': 40, fill: '#ff2bd6', stroke: '#000', 'stroke-width': 8, 'paint-order': 'stroke', style: 'cursor:pointer'}, mono), svg);
+  NV.src.setAttribute('data-int', 1);
+  NV.src.addEventListener('click', () => { C.navMode = {GPS: 'VOR', VOR: 'ADF', ADF: 'GPS'}[C.navMode]; save(); });
+  // cajas
+  const caja = (x, y, w, h, col) => el('rect', {x, y, width: w, height: h, rx: 14, fill: '#000', stroke: col || '#fff', 'stroke-width': 4}, svg);
+  el('line', {x1: 195, y1: 172, x2: 805, y2: 172, stroke: '#fff', 'stroke-width': 3}, svg);
+  el('path', {d: 'M425,62 h150 a12,12 0 0 1 12,12 v52 a12,12 0 0 1 -12,12 h-55 l-20,22 l-20,-22 h-55 a12,12 0 0 1 -12,-12 v-52 a12,12 0 0 1 12,-12 z', fill: '#000', stroke: '#fff', 'stroke-width': 4}, svg);
+  NV.hdg = txt(500, 120, '000', Object.assign({'text-anchor': 'middle', 'font-size': 56, fill: '#fff'}, mono), svg);
+  caja(185, 118, 190, 96); NV.du = txt(357, 152, 'NM', Object.assign({'text-anchor': 'end', 'font-size': 26, fill: '#fff'}, mono), svg);
+  NV.dv = txt(357, 200, '---', Object.assign({'text-anchor': 'end', 'font-size': 44, fill: '#fff'}, mono), svg);
+  caja(625, 118, 190, 96); NV.su = txt(797, 152, 'kt', Object.assign({'text-anchor': 'end', 'font-size': 26, fill: '#fff'}, mono), svg);
+  NV.sv = txt(797, 200, '0', Object.assign({'text-anchor': 'end', 'font-size': 44, fill: '#fff'}, mono), svg);
+  NV.id = txt(203, 152, '', Object.assign({'font-size': 26, fill: '#3fd7f2'}, mono), svg);
+  caja(190, 812, 240, 68); NV.eta = txt(206, 861, '--:--', Object.assign({'font-size': 44, fill: '#fff'}, mono), svg);
+  txt(418, 861, 'ETA', Object.assign({'text-anchor': 'end', 'font-size': 24, fill: '#fff'}, mono), svg);
+  caja(560, 812, 210, 68, '#3fd7f2'); txt(582, 861, '◀', {'font-size': 36, fill: '#3fd7f2'}, svg);
+  NV.obs = txt(752, 861, '000°', Object.assign({'text-anchor': 'end', 'font-size': 44, fill: '#3fd7f2'}, mono), svg);
+  NV.knob = marcoFin(svg, b, d => { C.obs = norm360(Math.round(C.obs + d)); save(); });
+}
+function navState() {
+  if (!isFinite(F.lat)) return null;
+  const pos = [F.lat, F.lon], m = C.navMode;
+  if (m === 'GPS') {
+    const D = destino(); if (!D) return null;
+    const dp = [D.ad[2], D.ad[3]];
+    if (!C.route || C.route.d !== D.ad[0]) { C.route = {d: D.ad[0], o: pos}; save(); }
+    const x = NAV.xtk(C.route.o, dp, pos), full = C.cdiNM * 1852;
+    const brgMag = norm360(D.brg - C.varm), dtk = norm360(x.dtk - C.varm);
+    return {mode: 'GPS', ident: D.ad[0], name: D.ad[1], dist: D.dist, brgMag, course: dtk, dev: Math.max(-2.4, Math.min(2.4, -x.xtk / full * 2)), to: Math.abs(wrap(brgMag - dtk)) < 90, xtk: x.xtk};
+  }
+  const tipo = m === 'VOR' ? 'VOR' : 'NDB', all = puntos();
+  let st = all.find(p => p[1] === C.navSt) || null;
+  if (!st) { const c = all.filter(p => p[0] === tipo); const pool = c.length ? c : all.filter(p => p[0] === 'AD');
+    st = pool.map(p => [p, NAV.distBrg(F.lat, F.lon, p[3], p[4])[0]]).sort((a, b) => a[1] - b[1])[0]?.[0]; }
+  if (!st) return null;
+  const [dist, brg] = NAV.distBrg(F.lat, F.lon, st[3], st[4]), brgMag = norm360(brg - C.varm), radial = norm360(brgMag + 180);
+  const to = Math.abs(wrap(brgMag - C.obs)) < 90, ang = to ? wrap(brgMag - C.obs) : wrap(C.obs - radial);
+  return {mode: m, ident: st[1], name: st[2], freq: st[5], tipo: st[0], dist, brgMag, radial, course: C.obs, dev: Math.max(-2.4, Math.min(2.4, ang / 5)), to, ang};
+}
+function drawNAV() {
+  const h = magHdg(), N = navState();
+  NV.card.setAttribute('transform', `rotate(${(-h).toFixed(2)} 500 505)`);
+  NV.bug.setAttribute('transform', `translate(500 505) rotate(${C.sel})`);
+  NV.hdg.textContent = pad3(h); NV.src.textContent = C.navMode;
+  NV.su.textContent = ul('spd').replace('km/h', 'Kph'); NV.sv.textContent = Math.round(cv('spd', F.gs));
+  NV.du.textContent = ul('dist') === 'km' ? 'Km' : 'NM';
+  NV.obs.textContent = pad3(N && N.mode === 'GPS' ? N.course : C.obs) + '°';
+  if (!N) { NV.dv.textContent = '---'; NV.eta.textContent = '--:--'; NV.id.textContent = ''; NV.brg.style.display = NV.crs.style.display = 'none'; return; }
+  const dv = cv('dist', N.dist); NV.dv.textContent = dv < 100 ? dv.toFixed(1) : Math.round(dv); NV.id.textContent = N.ident.slice(0, 5);
+  NV.brg.style.display = ''; NV.brg.setAttribute('transform', `translate(500 505) rotate(${(N.brgMag - h).toFixed(1)})`);
+  const adf = N.mode === 'ADF'; NV.crs.style.display = adf ? 'none' : ''; NV.dots.style.display = adf ? 'none' : '';
+  NV.crs.setAttribute('transform', `translate(500 505) rotate(${(N.course - h).toFixed(1)})`);
+  NV.dev.setAttribute('x', (-11 + N.dev * 72).toFixed(1));
+  NV.tf.setAttribute('transform', N.to ? '' : 'rotate(180)');
+  if (F.gs > 5) { const t = new Date(Date.now() + N.dist / F.gs * 1000); NV.eta.textContent = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); } else NV.eta.textContent = '--:--';
+}
+
+/* ---------- mando giratorio: arrastrar o tocar a izq./dcha. ---------- */
+function knobDrag(g, svg, fn) {
+  let x0 = null, acc = 0;
+  const pt = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 1000; };
+  g.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; acc = 0; g.setPointerCapture(e.pointerId); g._t = Date.now(); g._px = pt(e); });
+  g.addEventListener('pointermove', e => { if (x0 == null) return; const d = (e.clientX - x0) / 6; x0 = e.clientX; acc += Math.abs(d); fn(d); });
+  g.addEventListener('pointerup', e => { if (x0 != null && acc < 2) { const bb = g.getBBox(); const cx = bb.x + bb.width / 2; fn(g._px < cx ? -1 : 1); } x0 = null; });
+}
+
+/* ---------- navegación ---------- */
+function magHdg() { return norm360(ah.S.hdg - C.varm); }
+function distBrg(la1, lo1, la2, lo2) {
+  const R = 6371000, p1 = la1 * D2R, p2 = la2 * D2R, dp = p2 - p1, dl = (lo2 - lo1) * D2R;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  const brg = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * R2D;
+  return [2 * R * Math.asin(Math.sqrt(a)), norm360(brg)];
+}
+function cercanos(n) {
+  if (!isFinite(F.lat)) return [];
+  return AD.map(ad => { const [d, b] = distBrg(F.lat, F.lon, ad[2], ad[3]); return {ad, dist: d, brg: b}; }).sort((a, b) => a.dist - b.dist).slice(0, n);
+}
+function destino() {
+  if (!isFinite(F.lat)) return null;
+  if (C.dest !== 'auto') { const ad = AD.find(a => a[0] === C.dest); if (ad) { const [d, b] = distBrg(F.lat, F.lon, ad[2], ad[3]); return {ad, dist: d, brg: b}; } }
+  const c = cercanos(2); if (!c.length) return null;
+  return c[0].dist < 1500 && c[1] ? c[1] : c[0]; // si estás en un aeródromo, el siguiente más cercano
+}
+const fmtD = m => { const v = cv('dist', m); return v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v); };
+
+/* ---------- lecturas numéricas bajo el instrumento ---------- */
+const NAMES = ['Girodireccional', 'Horizonte artificial', 'EFIS', 'VOR · ADF · DME'];
+function navLectura() {
+  const N = navState();
+  if (!N) return [['Modo', C.navMode, ''], ['Estación', '---', 'esperando GPS'], ['DME', '---', '']];
+  const d = fmtD(N.dist) + ' ' + ul('dist');
+  if (N.mode === 'GPS') return [['GPS → ' + N.ident, pad3(N.course) + '°', 'ruta (DTK) · ' + N.name],
+    ['Desvío lateral', (N.xtk >= 0 ? 'dcha ' : 'izda ') + fmtD(Math.abs(N.xtk)) + ' ' + ul('dist'), 'rumbo directo ' + pad3(N.brgMag) + '°'],
+    ['Distancia', d, F.gs > 5 ? 'ETE ' + Math.round(N.dist / F.gs / 60) + ' min' : '']];
+  if (N.mode === 'VOR') return [[`VOR ${N.ident}${N.freq ? ' ' + N.freq : ''}`, 'R-' + pad3(N.radial), N.name],
+    ['Curso ' + pad3(C.obs) + '° ' + (N.to ? 'TO' : 'FROM'), (N.ang >= 0 ? 'dcha ' : 'izda ') + Math.abs(N.ang).toFixed(0) + '°', 'desvío del curso'],
+    ['DME (GPS)', d, F.gs > 5 ? 'ETE ' + Math.round(N.dist / F.gs / 60) + ' min' : '']];
+  return [[`ADF ${N.ident}${N.freq ? ' ' + N.freq : ''}`, pad3(N.brgMag) + '°', 'rumbo magnético a la estación'],
+    ['Marcación relativa', pad3(N.brgMag - magHdg()) + '°', N.name], ['DME (GPS)', d, '']];
+}
+function lectura() {
+  const h = magHdg(), D = destino(), g = F.gpsT && Date.now() - F.gpsT < 5000;
+  const src = C.slave === 'gps' ? (g && F.gs > 4 ? 'corregido con GPS' : 'giróscopo') : C.slave === 'compass' ? 'brújula' : 'manual (como un DG)';
+  const roll = Math.round(ah.S.roll), pitch = Math.round(ah.S.pitch);
+  const items = [
+    [['Rumbo', pad3(h) + '°', src], ['Seleccionado', pad3(C.sel) + '°', 'gira ' + (wrap(C.sel - h) >= 0 ? 'dcha ' : 'izda ') + Math.abs(Math.round(wrap(C.sel - h))) + '°'],
+     D ? ['Directo a ' + D.ad[0], pad3(D.brg - C.varm) + '°', fmtD(D.dist) + ' ' + ul('dist') + (F.gs > 10 ? ' · ' + Math.round(D.dist / F.gs / 60) + ' min' : '') + ' · ' + D.ad[1]] : ['Destino', '---', 'esperando GPS']],
+    [['Alabeo', (roll === 0 ? '0' : Math.abs(roll) + (roll > 0 ? ' dcha' : ' izda')) + '°', ''], ['Cabeceo', (pitch > 0 ? '+' : '') + pitch + '°', ''],
+     ['Viraje', Math.abs(ah.S.yawRate).toFixed(1).replace('.', ',') + '°/s', Math.abs(ah.S.yawRate) > 2.6 && Math.abs(ah.S.yawRate) < 3.4 ? 'régimen estándar' : (ah.S.yawRate > 0.5 ? 'a la derecha' : ah.S.yawRate < -0.5 ? 'a la izquierda' : 'recto')]],
+    [['Velocidad suelo', Math.round(cv('spd', F.gs)) + ' ' + ul('spd'), 'GPS (no es IAS)'], ['Altitud GPS', isFinite(F.alt) ? Math.round(cv('alt', F.alt)) + ' ' + ul('alt') : '---', 'no es la del altímetro'],
+     ['Variómetro', (C.vs === 'ms' ? cv('vs', F.vs).toFixed(1).replace('.', ',') : Math.round(cv('vs', F.vs) / 10) * 10) + ' ' + ul('vs'), 'GPS']],
+    navLectura(),
+  ][C.inst];
+  $('read').innerHTML = items.map(([a, b, c]) => `<div class="rd"><span>${a}</span><b>${b}</b><small>${c || '&nbsp;'}</small></div>`).join('');
+  $('iname').textContent = NAMES[C.inst];
+  $('dots').innerHTML = NAMES.map((_, i) => `<i class="${i === C.inst ? 'on' : ''}"></i>`).join('');
+  // estado
+  const sOk = F.sensT && Date.now() - F.sensT < 1000;
+  $('stS').className = 'st ' + (F.demo ? 'demo' : sOk ? 'ok' : 'ko'); $('stS').textContent = F.demo ? 'DEMO' : 'SENSORES';
+  $('stG').className = 'st ' + (F.demo ? 'demo' : g ? 'ok' : 'ko');
+}
+function mostrar(i) {
+  C.inst = (i + 4) % 4; save();
+  ['svgHSI', 'svgAI', 'svgEFIS', 'svgNAV'].forEach((id, k) => $(id).style.display = k === C.inst ? '' : 'none');
+  document.body.dataset.inst = C.inst; lectura();
+}
+
+/* ---------- sensores ---------- */
+let lastT = 0, orient = null;
+function onMotion(e) {
+  if (F.demo) return;
+  const rr = e.rotationRate, a = e.accelerationIncludingGravity; if (!rr || !a || a.x == null) return;
+  const t = performance.now(), dt = lastT ? (t - lastT) / 1000 : 0.02; lastT = t;
+  const g = [rr.beta || 0, rr.gamma || 0, rr.alpha || 0], acc = [a.x, a.y, a.z];
+  if (calib.on) { calib.n++; calib.g = calib.g.map((v, k) => v + g[k]); calib.a = calib.a.map((v, k) => v + acc[k]); }
+  ah.step(g, acc, dt); F.sensT = Date.now();
+}
+function onOrient(e) {
+  orient = e;
+  let hdg = NaN;
+  if (e.webkitCompassHeading != null) hdg = e.webkitCompassHeading;           // iOS (magnético)
+  else if (e.absolute && e.alpha != null) hdg = norm360(360 - e.alpha);       // Android
+  if (isFinite(hdg)) {
+    // la brújula da el rumbo del borde superior del móvil tumbado; con el montaje lo pasamos al morro
+    const up = ah.S.up, vert = Math.abs(up[1]) > 0.7;
+    ah.S.compass = norm360(hdg + C.varm + (vert ? 0 : 0));
+  }
+}
+function onGps(pos) {
+  if (F.demo) return;
+  const c = pos.coords, t = pos.timestamp || Date.now();
+  let gs = c.speed, trk = c.heading;
+  if ((gs == null || !isFinite(gs) || trk == null || !isFinite(trk)) && isFinite(F.lat)) {
+    const [d, b] = distBrg(F.lat, F.lon, c.latitude, c.longitude), dt = (t - F.gpsT) / 1000;
+    if (dt > 0.2 && dt < 10) { if (gs == null || !isFinite(gs)) gs = d / dt; if ((trk == null || !isFinite(trk)) && d > 8) trk = b; }
+  }
+  F.lat = c.latitude; F.lon = c.longitude; F.acc = c.accuracy; F.gpsT = t;
+  F.gs = isFinite(gs) ? gs : 0; if (isFinite(trk)) F.trk = trk;
+  if (c.altitude != null) { F.alt = c.altitude + (C.altOff || 0); altHist.push([t, F.alt]); }
+  while (altHist.length && t - altHist[0][0] > 6000) altHist.shift();
+  if (altHist.length > 2) { // pendiente por mínimos cuadrados
+    const n = altHist.length, mx = altHist.reduce((s, p) => s + p[0], 0) / n, my = altHist.reduce((s, p) => s + p[1], 0) / n;
+    let sxy = 0, sxx = 0; altHist.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; });
+    F.vs = sxx > 0 ? sxy / sxx * 1000 : 0;
+  }
+  ah.gps(F.gs, F.trk, t);
+}
+async function pedirPermisos() {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  window.addEventListener('devicemotion', onMotion);
+  window.addEventListener('deviceorientationabsolute', onOrient);
+  window.addEventListener('deviceorientation', e => { if (!orient || !orient.absolute) onOrient(e); });
+  if (navigator.geolocation) navigator.geolocation.watchPosition(onGps, () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+  pantallaEncendida();
+  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+}
+let wake = null;
+async function pantallaEncendida() { try { if ('wakeLock' in navigator) { wake = await navigator.wakeLock.request('screen'); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && F.started) pantallaEncendida(); });
+
+/* ---------- calibración ---------- */
+const calib = {on: false, n: 0, g: [0, 0, 0], a: [0, 0, 0]};
+function abrirCal() { $('calDlg').hidden = false; $('calMsg').textContent = 'Pon el móvil en su soporte, con el avión nivelado y parado. No lo toques durante 3 segundos.'; }
+function calibrar() {
+  if (F.demo) { $('calDlg').hidden = true; return; }
+  calib.on = true; calib.n = 0; calib.g = [0, 0, 0]; calib.a = [0, 0, 0];
+  let s = 3; $('calMsg').textContent = 'Calibrando… 3'; const iv = setInterval(() => { s--; $('calMsg').textContent = s > 0 ? 'Calibrando… ' + s : ''; if (s > 0) return; clearInterval(iv);
+    calib.on = false;
+    if (calib.n < 20) { $('calMsg').textContent = 'No llegan datos de los sensores. Comprueba los permisos.'; return; }
+    const g = calib.g.map(v => v / calib.n), a = calib.a.map(v => v / calib.n);
+    // signo del acelerómetro (iOS antiguos lo dan al revés): se compara con la orientación del sistema
+    if (orient && orient.beta != null) { const b = orient.beta * D2R, gm = orient.gamma * D2R, up = [-Math.cos(b) * Math.sin(gm), Math.sin(b), Math.cos(b) * Math.cos(gm)];
+      ah.S.accSign = (a[0] * up[0] + a[1] * up[1] + a[2] * up[2]) < 0 ? -1 : 1; }
+    ah.calibrate(a); ah.setBias(g);
+    if (C.slave === 'manual') ah.setHeading(norm360((ah.S.hdg || 0)));
+    $('calMsg').textContent = '✔ Calibrado. Montaje ' + (Math.abs(ah.S.up[1]) > 0.7 ? 'vertical' : 'tumbado') + '.';
+    setTimeout(() => $('calDlg').hidden = true, 1400);
+  }, 1000);
+}
+function ajustarAlt() {
+  const c = cercanos(1)[0];
+  if (c && c.dist < 2000 && F.gs < 3 && isFinite(F.alt)) {
+    C.altOff = (C.altOff || 0) + (c.ad[4] - F.alt); save(); toast(`Altitud ajustada a ${c.ad[1]} (${Math.round(cv('alt', c.ad[4]))} ${ul('alt')})`);
+  } else {
+    const v = prompt(`Altitud real ahora (${ul('alt')}):`, isFinite(F.alt) ? Math.round(cv('alt', F.alt)) : '');
+    if (v != null && v !== '' && isFinite(+v) && isFinite(F.alt)) { C.altOff = (C.altOff || 0) + (+v / U.alt[C.alt][0] - F.alt); save(); toast('Altitud ajustada'); }
+  }
+}
+function pista() { if (document.body.classList.contains('inm')) setTimeout(() => toast('Toca la pantalla para ver el menú · desliza para cambiar de instrumento'), 1800); }
+function toast(s) { const t = $('toast'); t.textContent = s; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2600); }
+
+/* ---------- modo demostración ---------- */
+let demoT0 = 0;
+function demoStep(now) {
+  const t = (now - demoT0) / 1000, cyc = t % 60;
+  const roll = cyc < 8 ? 0 : cyc < 11 ? (cyc - 8) / 3 * 20 : cyc < 25 ? 20 : cyc < 28 ? (28 - cyc) / 3 * 20 : cyc < 36 ? 0 : cyc < 39 ? -(cyc - 36) / 3 * 15 : cyc < 50 ? -15 : cyc < 53 ? -(53 - cyc) / 3 * 15 : 0;
+  const pitch = 3 + 2 * Math.sin(t / 7);
+  const S = ah.S; S.roll = roll; S.pitch = pitch; S.yawRate = 9.81 * Math.tan(roll * D2R) / 46 * R2D;
+  S.hdg = norm360((S.hdg || 47) + S.yawRate * 0.016); S.slip = 0.15 * Math.sin(t / 3);
+  F.gs = 46 + 3 * Math.sin(t / 11); F.trk = S.hdg; F.vs = 2.5 * Math.sin(t / 9); F.alt = 900 + 60 * Math.sin(t / 30);
+  if (!isFinite(F.lat)) { F.lat = 41.62; F.lon = 1.72; }
+  F.lat += Math.cos(S.hdg * D2R) * F.gs * 0.016 / 111320; F.lon += Math.sin(S.hdg * D2R) * F.gs * 0.016 / (111320 * Math.cos(F.lat * D2R));
+  F.acc = 4; F.gpsT = Date.now(); F.sensT = Date.now();
+}
+
+/* ---------- alarmas sonoras y visuales ---------- */
+let AC = null, mute = false;
+function audioOn() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tono(f, t0, d, vol, tipo) {
+  if (!AC || mute) return; const o = AC.createOscillator(), g = AC.createGain();
+  o.type = tipo || 'square'; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+  const t = AC.currentTime + t0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol, t + d - 0.03); g.gain.linearRampToValueAtTime(0, t + d);
+  o.start(t); o.stop(t + d + 0.02);
+}
+const SON = {
+  peligro: () => { for (let i = 0; i < 3; i++) tono(1050, i * 0.18, 0.12, 0.25); },     // tres pitidos agudos
+  aviso: () => { tono(700, 0, 0.22, 0.2); tono(700, 0.32, 0.22, 0.2); },                 // dos pitidos
+  info: () => { tono(880, 0, 0.25, 0.18, 'sine'); tono(1320, 0.22, 0.4, 0.18, 'sine'); },  // campanilla
+};
+const AL = {};   // estado de cada alarma: {on, t}
+function alarma(id, activa, nivel, texto, repetir) {
+  const a = AL[id] || (AL[id] = {on: false, t: 0});
+  const now = Date.now();
+  if (activa && !a.on) { a.on = true; a.t = now; SON[nivel](); }
+  else if (activa && repetir && now - a.t > repetir) { a.t = now; SON[nivel](); }
+  else if (!activa) a.on = false;
+  a.nivel = nivel; a.texto = texto;
+}
+function alarmas(now) {
+  const A = C.al; if (!F.started) return;
+  if (A.on) {
+    const S = ah.S, g = F.gpsT && Date.now() - F.gpsT < 10000, sens = F.demo || (F.sensT && Date.now() - F.sensT < 2000);
+    const hyst = (id, v, lim) => AL[id] && AL[id].on ? v > lim - 5 : v > lim;
+    alarma('bank', hyst('bank', Math.abs(S.roll), A.bank), 'peligro', `ALABEO ${Math.abs(Math.round(S.roll))}°`, 2500);
+    alarma('pup', hyst('pup', S.pitch, A.pup), 'peligro', `MORRO ARRIBA ${Math.round(S.pitch)}°`, 2500);
+    alarma('pdn', hyst('pdn', -S.pitch, -A.pdn), 'peligro', `MORRO ABAJO ${Math.round(S.pitch)}°`, 2500);
+    const vsF = F.vs * 196.85;
+    alarma('vs', (g || F.demo) && (AL.vs && AL.vs.on ? vsF < A.vs + 200 : vsF < A.vs), 'aviso', `DESCENSO ${Math.round(cv('vs', F.vs))} ${ul('vs')}`, 6000);
+    if (A.altMin != null && isFinite(F.alt)) alarma('alt', F.alt * 3.28084 < A.altMin && F.gs > 15, 'aviso', `ALTITUD MÍNIMA ${Math.round(cv('alt', F.alt))} ${ul('alt')}`, 8000);
+    alarma('gps', A.gps && !F.demo && !g, 'aviso', 'SIN GPS', 30000);
+    alarma('sens', !sens, 'aviso', 'SIN SENSORES', 30000);
+    const N = C.navMode === 'GPS' && A.ruta && F.gs > 15 ? navState() : null;
+    alarma('ruta', !!(N && Math.abs(N.xtk) > C.cdiNM * 1852), 'aviso', `FUERA DE RUTA ${fmtD(Math.abs(N ? N.xtk : 0))} ${ul('dist')}`, 20000);
+    const D = A.lleg && F.gs > 15 ? destino() : null;
+    alarma('lleg', !!(D && D.dist < 3704), 'info', `LLEGANDO A ${D ? D.ad[0] : ''}`);
+  } else Object.keys(AL).forEach(k => AL[k].on = false);
+  const act = Object.values(AL).filter(a => a.on), ban = $('alarm');
+  if (!act.length) { ban.hidden = true; return; }
+  const ord = {peligro: 0, aviso: 1, info: 2}; act.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
+  ban.hidden = false; ban.className = 'alarm ' + act[0].nivel; ban.innerHTML = act.map(a => `<span>${a.texto}</span>`).join('');
+}
+
+/* ---------- bucle ---------- */
+let lastRead = 0;
+function frame(now) {
+  if (F.demo) demoStep(now);
+  if (C.inst === 0) drawHSI(); else if (C.inst === 1) drawAI(); else if (C.inst === 2) drawEFIS(); else drawNAV();
+  alarmas(now);
+  if (now - lastRead > 250) { lectura(); lastRead = now; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- ajustes (panel) ---------- */
+function panel() {
+  const sel = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(C[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const c = cercanos(12);
+  $('cfg').innerHTML = `
+  <h3>Unidades</h3>
+  <label>Velocidad</label>${sel('spd', [['kt', 'kt'], ['kmh', 'km/h'], ['mph', 'mph']])}
+  <label>Altitud</label>${sel('alt', [['ft', 'ft'], ['m', 'm']])}
+  <label>Variómetro</label>${sel('vs', [['fpm', 'ft/min'], ['ms', 'm/s']])}
+  <label>Distancia</label>${sel('dist', [['NM', 'NM'], ['km', 'km']])}
+  <h3>Pantalla</h3>
+  ${sel('tema', [['dia', '☀ Día'], ['noche', '☾ Noche']])}
+  <label>Solo instrumento (menús al tocar)</label>${sel('inm', [['auto', 'Auto (móvil)'], ['si', 'Siempre'], ['no', 'Nunca']])}
+  <h3>Rumbo</h3>
+  <label>Corrección del giróscopo</label>${sel('slave', [['gps', 'GPS'], ['compass', 'Brújula'], ['manual', 'Manual (DG)']])}
+  <div class="row"><label>Ajustar rumbo a</label><input id="setH" inputmode="numeric" placeholder="${pad3(magHdg())}"><button id="setHb">Poner</button></div>
+  <div class="row"><label>Variación magnética (° E +)</label><input id="varm" inputmode="decimal" value="${C.varm}"></div>
+  <h3>Destino («To»)</h3>
+  <select id="dest"><option value="auto">Aeródromo más cercano (automático)</option>${c.map(x => `<option value="${x.ad[0]}" ${C.dest === x.ad[0] ? 'selected' : ''}>${x.ad[0]} · ${x.ad[1]} · ${fmtD(x.dist)} ${ul('dist')}</option>`).join('')}${C.dest !== 'auto' && !c.find(x => x.ad[0] === C.dest) ? `<option value="${C.dest}" selected>${C.dest}</option>` : ''}</select>
+  <div class="row"><input id="destQ" placeholder="Buscar por nombre u OACI…"><button id="destB">Buscar</button></div>
+  <h3>Viento (opcional, del METAR)</h3>
+  <div class="row"><input id="wdir" inputmode="numeric" placeholder="dir °" value="${C.wdir ?? ''}"><input id="wspd" inputmode="numeric" placeholder="kt" value="${C.wspd ?? ''}"><button id="wclr">Quitar</button></div>
+  <h3>Navegación (VOR · ADF · GPS)</h3>
+  ${sel('navMode', [['GPS', 'GPS ruta'], ['VOR', 'VOR'], ['ADF', 'ADF']])}
+  <label>Estación (VOR/ADF): de tu base de datos o un aeródromo</label>
+  <select id="navSt"><option value="">Más cercana (automático)</option>${estaciones()}</select>
+  <div class="row"><input id="stQ" placeholder="Buscar ident o nombre…"><button id="stB">Buscar</button></div>
+  <div class="row"><label>Curso OBS</label><input id="obsI" inputmode="numeric" value="${pad3(C.obs)}"><button id="obsB">Poner</button></div>
+  <div class="row"><label>Escala CDI en GPS (${ul('dist')} a fondo)</label><input id="cdiI" inputmode="decimal" value="${C.cdiNM}"></div>
+  <div class="row"><button id="dirB" style="flex:1">Directo al destino desde aquí</button></div>
+  <label>Base de datos de radioayudas: ${NDB.length} puntos</label>
+  <div class="row"><button id="dbF" style="flex:1">Cargar archivo CSV</button><button id="dbP" style="flex:1">Pegar texto</button><button id="dbX">Borrar</button></div>
+  <input type="file" id="dbFile" accept=".csv,.txt" hidden>
+  <p class="note">Formato: <code>tipo;ident;nombre;latitud;longitud;frecuencia</code> (VOR, NDB o AD). Coordenadas en decimal, 41°31'12"N o 413112N.</p>
+  <h3>Alarmas</h3>
+  ${sel('alOn', [[true, '🔔 Activadas'], [false, '🔕 Desactivadas']])}
+  <div class="row small"><label>Alabeo máx. °</label><input data-al="bank" value="${C.al.bank}"><label>Morro arriba °</label><input data-al="pup" value="${C.al.pup}"></div>
+  <div class="row small"><label>Morro abajo °</label><input data-al="pdn" value="${C.al.pdn}"><label>Descenso ft/min</label><input data-al="vs" value="${C.al.vs}"></div>
+  <div class="row small"><label>Altitud mínima ft (vacío = no)</label><input data-al="altMin" value="${C.al.altMin ?? ''}"></div>
+  <div class="row"><button id="alT" style="flex:1">Probar sonidos</button></div>
+  <h3>Calibración</h3>
+  <div class="row"><button id="calB">Calibrar montaje</button><button id="altB">Ajustar altitud</button></div>
+  <h3>Arcos de velocidad (EFIS)</h3>
+  ${sel('arcos', [[false, 'No'], [true, 'Sí']])}
+  <div class="row small"><input id="vs0" value="${C.vs0}"><input id="vfe" value="${C.vfe}"><input id="vno" value="${C.vno}"><input id="vne" value="${C.vne}"></div>
+  <p class="note">Vs0 · Vfe · Vno · Vne en kt. Ojo: la cinta muestra velocidad sobre el suelo (GPS), no IAS; con viento los arcos no coinciden.</p>
+  <h3>Modo demostración</h3>${sel('demo', [[false, 'No'], [true, 'Sí']])}
+  <button class="done" id="cfgOk">Hecho</button>`;
+  $('cfg').querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false;
+    if (k === 'demo') { F.demo = v; demoT0 = performance.now(); } else if (k === 'alOn') { C.al.on = v; save(); } else { C[k] = v; save(); }
+    if (k === 'slave') ah.S.slave = v; if (k === 'tema') tema(); if (k === 'inm') modoPantalla(); if (k === 'vs') buildVsScale(); if (k === 'arcos' || k === 'spd') buildBands();
+    panel();
+  }));
+  $('setHb').onclick = () => { const v = +$('setH').value; if (isFinite(v)) { ah.setHeading(norm360(v + C.varm)); toast('Rumbo ajustado a ' + pad3(v) + '°'); } };
+  $('varm').onchange = e => { C.varm = +e.target.value.replace(',', '.') || 0; save(); };
+  $('dest').onchange = e => { C.dest = e.target.value; save(); };
+  $('destB').onclick = () => { const q = $('destQ').value.trim().toLowerCase(); const f = AD.find(a => a[0].toLowerCase() === q) || AD.find(a => a[1].toLowerCase().includes(q)); if (f) { C.dest = f[0]; save(); panel(); toast('Destino: ' + f[0] + ' · ' + f[1]); } else toast('No encontrado'); };
+  $('wdir').onchange = $('wspd').onchange = () => { const d = $('wdir').value, s = $('wspd').value; C.wdir = d === '' ? null : norm360(+d); C.wspd = s === '' ? null : +s; save(); };
+  $('wclr').onclick = () => { C.wdir = C.wspd = null; save(); panel(); };
+  $('calB').onclick = () => { cerrarPanel(); abrirCal(); };
+  $('altB').onclick = () => ajustarAlt();
+  ['vs0', 'vfe', 'vno', 'vne'].forEach(k => $(k).onchange = e => { C[k] = +e.target.value || C[k]; save(); buildBands(); });
+  $('cfgOk').onclick = cerrarPanel;
+  $('navSt').value = C.navSt || '';
+  $('navSt').onchange = e => { C.navSt = e.target.value || null; save(); };
+  $('stB').onclick = () => { const q = $('stQ').value.trim().toLowerCase(); const f = puntos().find(p => p[1].toLowerCase() === q) || puntos().find(p => p[2].toLowerCase().includes(q)); if (f) { C.navSt = f[1]; save(); panel(); toast('Estación: ' + f[0] + ' ' + f[1] + ' · ' + f[2]); } else toast('No encontrada'); };
+  $('obsB').onclick = () => { const v = +$('obsI').value; if (isFinite(v)) { C.obs = norm360(v); save(); toast('Curso ' + pad3(v) + '°'); } };
+  $('cdiI').onchange = e => { const v = +e.target.value.replace(',', '.'); if (v > 0) { C.cdiNM = v; save(); } };
+  $('dirB').onclick = () => { if (isFinite(F.lat)) { C.route = null; C.navMode = 'GPS'; save(); toast('Directo al destino desde la posición actual'); panel(); } };
+  $('dbF').onclick = () => $('dbFile').click();
+  $('dbFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importar(r.result); r.readAsText(f); };
+  $('dbP').onclick = () => { const t = prompt('Pega aquí las líneas (tipo;ident;nombre;lat;lon;frec):'); if (t) importar(t); };
+  $('dbX').onclick = () => { if (confirm('¿Borrar la base de datos de radioayudas?')) { NDB = []; localStorage.removeItem('efis_navdb'); panel(); } };
+  $('cfg').querySelectorAll('[data-al]').forEach(i => i.onchange = e => { const k = e.target.dataset.al, v = e.target.value.trim(); C.al[k] = v === '' ? null : +v.replace(',', '.'); save(); });
+  $('alT').onclick = () => { audioOn(); SON.peligro(); setTimeout(SON.aviso, 900); setTimeout(SON.info, 1700); };
+}
+function estaciones() {
+  const all = puntos(); let list = all.filter(p => p[0] !== 'AD');
+  if (isFinite(F.lat)) list = list.concat(all.filter(p => p[0] === 'AD')).map(p => [p, NAV.distBrg(F.lat, F.lon, p[3], p[4])[0]]).sort((a, b) => a[1] - b[1]).slice(0, 25).map(x => x[0]);
+  else list = list.slice(0, 25);
+  if (C.navSt && !list.find(p => p[1] === C.navSt)) { const f = all.find(p => p[1] === C.navSt); if (f) list.unshift(f); }
+  return list.map(p => `<option value="${p[1]}">${p[0]} ${p[1]} · ${p[2]}${p[5] ? ' · ' + p[5] : ''}</option>`).join('');
+}
+function importar(text) {
+  const {out, err} = NAV.parseCSV(text);
+  if (!out.length) { toast('No se ha podido leer ningún punto'); return; }
+  const m = new Map(NDB.map(p => [p[0] + p[1], p])); out.forEach(p => m.set(p[0] + p[1], p)); NDB = [...m.values()];
+  try { localStorage.setItem('efis_navdb', JSON.stringify(NDB)); } catch (e) {}
+  toast(`${out.length} puntos importados` + (err.length ? ` · ${err.length} líneas con error` : '')); panel();
+}
+function abrirPanel() { panel(); $('cfgWrap').hidden = false; clearTimeout(uiT); }
+function cerrarPanel() { $('cfgWrap').hidden = true; verMenus(true); }
+function tema() { document.body.dataset.tema = C.tema; }
+
+/* ---------- pantalla inmersiva (móvil): solo el instrumento; los menús aparecen al tocar ---------- */
+let uiT = 0;
+function esMovil() { return Math.min(innerWidth, innerHeight) < 560; }
+function modoPantalla() {
+  const inm = C.inm === 'si' || (C.inm !== 'no' && esMovil());
+  document.body.classList.toggle('inm', inm);
+  if (!inm) document.body.classList.add('ui');
+}
+function verMenus(on) {
+  if (!document.body.classList.contains('inm')) return;
+  document.body.classList.toggle('ui', on); clearTimeout(uiT);
+  if (on) uiT = setTimeout(() => { if ($('cfgWrap').hidden) document.body.classList.remove('ui'); }, 5000);
+}
+function gestos() {
+  const st = $('stage'); let p0 = null;
+  st.addEventListener('pointerdown', e => { if (e.target.closest('[data-int]')) { p0 = null; return; } p0 = {x: e.clientX, y: e.clientY, t: Date.now()}; });
+  st.addEventListener('pointerup', e => {
+    if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y, dt = Date.now() - p0.t; p0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) { cambiar(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 450) verMenus(!document.body.classList.contains('ui'));
+  });
+  st.addEventListener('pointercancel', () => p0 = null);
+  ['top', 'bot'].forEach(c => document.querySelector('.' + c).addEventListener('pointerdown', () => verMenus(true)));
+  addEventListener('resize', modoPantalla);
+}
+function cambiar(d) {
+  const st = $('stage'); st.classList.remove('izq', 'dch'); void st.offsetWidth;
+  mostrar(C.inst + d); st.classList.add(d > 0 ? 'izq' : 'dch');
+}
+
+/* ---------- arranque ---------- */
+function init() {
+  buildHSI(); buildAI(); buildEFIS(); buildNAV(); tema(); ah.S.slave = C.slave;
+  mostrar(C.inst || 0);
+  $('prev').onclick = () => cambiar(-1); $('next').onclick = () => cambiar(1); modoPantalla();
+  gestos();
+  $('gear').onclick = abrirPanel; $('cfgWrap').addEventListener('click', e => { if (e.target.id === 'cfgWrap') cerrarPanel(); });
+  $('calGo').onclick = () => { calibrar(); pista(); }; $('calNo').onclick = () => $('calDlg').hidden = true;
+  $('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? '🔕' : '🔔'; audioOn(); };
+  document.addEventListener('pointerdown', audioOn, {once: true});
+  $('go').onclick = async () => { audioOn(); F.started = true; $('start').hidden = true; await pedirPermisos(); abrirCal(); };
+  $('demoGo').onclick = () => { audioOn(); F.started = true; F.demo = true; demoT0 = performance.now(); $('start').hidden = true; pista(); };
+  requestAnimationFrame(frame);
+}
+/* ---------- funcionamiento sin conexión ---------- */
+function offline() {
+  const o = $('offl'); if (!o) return;
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    o.textContent = '⚠ Ábrelo desde la dirección https para poder usarlo sin conexión.'; return; }
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    o.innerHTML = '✔ <b>Disponible sin conexión.</b> Instálala en la pantalla de inicio para abrirla en vuelo sin cobertura.';
+  }).catch(() => { o.textContent = '⚠ No se pudo activar el modo sin conexión. Vuelve a abrirla con cobertura.'; });
+}
+offline();
+window.EFIS = {ah, F, C, mostrar, distBrg, cercanos, navState, AL, importar};
+init();
+})();
+</script>
+</body></html>
