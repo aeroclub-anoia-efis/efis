@@ -204,6 +204,10 @@ body.pan #stage svg.foco{outline:3px solid #3fd7f2;outline-offset:-3px;border-ra
 .mod.barra .brand,.mod.barra .ann,.mod.barra .keys{display:none}
 .mod.barra .navr{top:8px;bottom:8px;height:auto;left:26px;right:26px}.mod.barra .navr .mn{display:flex}
 .mod.barra.vert .navr{flex-direction:column;left:8px;right:8px;top:30px;bottom:30px}.mod.barra.vert .navr b{width:100%;height:auto;flex:1}.mod.barra.vert .navr span{flex:2;font-size:11px;white-space:normal;line-height:1.1}.mod.barra.vert .navr .mn{font-size:11px;min-width:0}
+.mod .navr span.pide{color:#8a95a3;font-weight:700}
+.mod.ancho .keys{grid-template-columns:repeat(8,1fr)}
+.instL{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.instL button{padding:10px 6px;border-radius:10px;border:1px solid #ffffff2a;background:#0d1117;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
+body[data-tema="dia"] .instL button{background:#f6f9fc;border-color:#c8d9ee}.instL button.on{background:#1f63b8;color:#fff;border-color:#1f63b8}
 </style></head>
 <body data-tema="dia">
 <div class="app">
@@ -216,6 +220,9 @@ body.pan #stage svg.foco{outline:3px solid #3fd7f2;outline-offset:-3px;border-ra
     <div id="girar" hidden><div class="rot">📱</div><b>Gira el móvil a horizontal</b><span>El EFIS solo funciona en horizontal</span></div>
     <svg id="svgNAV" viewBox="0 0 1000 1000" aria-label="VOR ADF DME"></svg>
     <svg id="svgFDS" viewBox="0 0 1000 1000" aria-label="Flight data"></svg>
+    <svg id="svgALT" viewBox="0 0 1000 1000" aria-label="Altímetro"></svg>
+    <svg id="svgVSI" viewBox="0 0 1000 1000" aria-label="Variómetro"></svg>
+    <svg id="svgTC" viewBox="0 0 1000 1000" aria-label="Coordinador de virajes"></svg>
     <div class="mod" id="mDatos" hidden><i class="sc a"></i><i class="sc b"></i><i class="sc c"></i><i class="sc d"></i><div class="brand">DATOS GPS</div>
       <div class="scr"><div><span>GS</span><b id="dGS">---</b> <u id="dGSu">kt</u></div><div><span>ALT GPS</span><b id="dALT">---</b> <u id="dALTu">ft</u></div>
       <div><span>V/S</span><b id="dVS">0</b> <u id="dVSu">ft/min</u></div><div><span>TRK</span><b id="dTRK">---</b></div>
@@ -466,7 +473,7 @@ const ah = AH.create();
 /* ---------- ajustes ---------- */
 const DEF = {spd:'kt', alt:'ft', vs:'fpm', dist:'NM', tema:'dia', varm:2, slave:'gps', dest:'auto', sel:0,
   wdir:null, wspd:null, altOff:0, arcos:false, vs0:45, vfe:85, vno:110, vne:140, inst:0,
-  inm:'auto', navMode:'GPS', navSt:null, fV:null, fVs:null, fA:null, fAs:null, obs:0, route:null, cdiNM:2, dual:false, inst2:1, foco:0, tab:'panel', tabH:'cuatro', s6:[4,1,0,3], sv:[1,0,3,4], colLado:'izq', efV:'abajo', t1:1, t2:3, fI:1,
+  inm:'auto', navMode:'GPS', navSt:null, fV:null, fVs:null, fA:null, fAs:null, obs:0, route:null, cdiNM:2, dual:false, inst2:1, foco:0, tab:'panel', tabH:'cuatro', s6:[4,1,0,3], sv:[1,0,3,4], sv3:[0,3,4], colLado:'izq', efV:'abajo', t1:1, t2:3, fI:1,
   fl:{run:false, t0:0, acc:0, off:null, auto:true}, fu:{on:true, int:30, t0:null, side:'IZQ'},
   al:{on:true, bank:60, pup:null, pdn:null, vs:null, gps:true, ruta:true, lleg:true, altMin:null, sonTodo:false}, alVer:2};
 let C = Object.assign({}, DEF);
@@ -1126,6 +1133,103 @@ function drawFDS() {
   FDI.arc.setAttribute('stroke', col);
 }
 
+
+/* =========================================================
+   6. ALTÍMETRO (GPS) · 7. VARIÓMETRO (GPS) · 8. COORDINADOR DE VIRAJES
+   ========================================================= */
+const mono2 = {'font-family': 'Consolas,Menlo,monospace', 'font-weight': 700};
+const ALI = {}, VSI = {}, TCI = {};
+function oled(svg, x, y, w, h) { el('rect', {x, y, width: w, height: h, rx: 22, fill: '#05070a', stroke: '#2b2f35', 'stroke-width': 5}, svg); }
+function buildALT() {
+  const svg = $('svgALT'); svg.innerHTML = ''; defsComunes(svg); const b = marco(svg);
+  for (let i = 0; i < 50; i++) { const big = i % 5 === 0, [x1, y1] = P(500, 500, 418, i * 7.2), [x2, y2] = P(500, 500, big ? 368 : 392, i * 7.2);
+    el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': big ? 9 : 4}, svg); }
+  for (let n = 0; n < 10; n++) { const [x, y] = P(500, 500, 336, n * 36); txt(x, y, n, {'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 82, 'font-weight': 700, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg); }
+  txt(500, 330, 'ALT', {'text-anchor': 'middle', 'font-size': 64, 'font-weight': 800, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg);
+  ALI.esc = txt(500, 372, 'x1000 feet', {'text-anchor': 'middle', 'font-size': 32, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg);
+  el('circle', {cx: 500, cy: 500, r: 292, fill: 'none', stroke: '#5a5f66', 'stroke-width': 6}, svg); // círculo interior como en la foto
+  const gO = el('g', {}, svg); el('rect', {x: 282, y: 536, width: 436, height: 150, rx: 22, fill: '#05070a', stroke: '#5a5f66', 'stroke-width': 6}, gO); // dentro del círculo: sus esquinas lo tocan
+  const az = {'font-family': 'Arial,sans-serif', 'font-weight': 700, fill: '#58b4ff'}, bl = {'font-family': 'Arial,sans-serif', 'font-weight': 700, fill: '#fff'};
+  txt(306, 598, 'GPS', Object.assign({'font-size': 28}, az), gO);
+  ALI.val = txt(652, 604, '----', Object.assign({'text-anchor': 'end', 'font-size': 54}, bl), gO);
+  ALI.un = txt(658, 604, 'ft', Object.assign({'font-size': 26}, bl), gO);
+  txt(306, 660, 'PREC', Object.assign({'font-size': 24}, az), gO);
+  ALI.acc = txt(652, 662, '', Object.assign({'text-anchor': 'end', 'font-size': 40}, bl), gO);
+  ALI.un2 = txt(658, 662, 'ft', Object.assign({'font-size': 24}, bl), gO);
+  // agujas como en la foto: corta y ancha (miles) y larga en forma de espada (cientos)
+  ALI.h1 = el('g', {}, svg); el('path', {d: 'M-30,30 L-24,-120 L0,-200 L24,-120 L30,30 Z', fill: '#fff', stroke: '#111', 'stroke-width': 3}, ALI.h1);
+  ALI.h0 = el('g', {}, svg); el('path', {d: 'M-12,50 L-16,-250 L0,-330 L16,-250 L12,50 Z', fill: '#fff', stroke: '#111', 'stroke-width': 3}, ALI.h0);
+  el('circle', {cx: 500, cy: 500, r: 30, fill: '#222', stroke: '#555', 'stroke-width': 4}, svg);
+  marcoFin(svg, b, () => {}, 115, 885, () => ajustarAlt());
+  txt(115, 800, 'ALT', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#fff'}, mono2), b);
+}
+function drawALT() {
+  const ok = isFinite(F.alt), v = ok ? cv('alt', F.alt) : 0;
+  [[ALI.h0, v / 1000 * 360], [ALI.h1, v / 10000 * 360]].forEach(([g, a]) => g.setAttribute('transform', `translate(500 500) rotate(${a.toFixed(2)})`));
+  ALI.val.textContent = ok ? Math.round(v) : '----'; ALI.un.textContent = ul('alt');
+  ALI.esc.textContent = C.alt === 'm' ? 'x1000 m' : 'x1000 feet';
+  ALI.acc.textContent = F.gpsT && Date.now() - F.gpsT < 5000 ? '±' + Math.round(cv('alt', F.acc || 0)) : '---'; ALI.un2.textContent = ul('alt');
+}
+function buildVSI() {
+  const svg = $('svgVSI'); svg.innerHTML = ''; defsComunes(svg); const b = marco(svg); VSI.g = el('g', {}, svg);
+  el('clipPath', {id: PF + 'cVar'}, svg.querySelector('defs')).appendChild(el('circle', {cx: 500, cy: 500, r: 424}));
+  el('rect', {x: 361, y: 372, width: 601, height: 256, rx: 60, fill: '#05070a', stroke: '#2b2f35', 'stroke-width': 5, 'clip-path': `url(#${PF}cVar)`}, svg);
+  txt(400, 440, 'VARIO', {'font-size': 30, 'font-weight': 700, fill: '#58b4ff', 'font-family': 'Arial,sans-serif'}, svg);
+  VSI.val = txt(722, 566, '0.0', {'text-anchor': 'end', 'font-size': 118, 'font-weight': 700, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg);
+  VSI.u2 = txt(830, 554, 'm/s', {'text-anchor': 'middle', 'font-size': 50, 'font-weight': 700, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg);
+  VSI.ptr = el('g', {}, svg);
+  el('path', {d: 'M0,-276 L-24,-214 L24,-214 Z', fill: 'none', stroke: '#ff3b30', 'stroke-width': 9, 'stroke-linejoin': 'round'}, VSI.ptr); // por dentro de los números, apuntando a la escala
+  marcoFin(svg, b, null);
+  escalaVSI();
+}
+function escalaVSI() { // 0 a la izquierda; subida hacia arriba, bajada hacia abajo (±120°)
+  const g = VSI.g; g.innerHTML = ''; const ms = C.vs === 'ms', max = ms ? 10 : 2000, paso = ms ? 1 : 100, lab = ms ? 5 : 500;
+  VSI.max = max; const ang = v => 270 + v / max * 120;
+  for (let v = -max; v <= max; v += paso) { const big = v % lab === 0, [x1, y1] = P(500, 500, 418, ang(v)), [x2, y2] = P(500, 500, big ? 362 : 390, ang(v));
+    el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': big ? 9 : 4}, g);
+    if (big) { const [x, y] = P(500, 500, 318, ang(v)); txt(x, y, (v > 0 ? '' : v < 0 ? '−' : '') + Math.abs(ms ? v : v / 100), {'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 66, 'font-weight': 700, fill: '#fff', 'font-family': 'Arial,sans-serif'}, g); } }
+
+}
+function drawVSI() {
+  if (VSI.ms !== C.vs) { VSI.ms = C.vs; escalaVSI(); }
+  const v = cv('vs', F.vs), a = 270 + Math.max(-1.08, Math.min(1.08, v / VSI.max)) * 120;
+  VSI.ptr.setAttribute('transform', `translate(500 500) rotate(${a.toFixed(1)})`);
+  VSI.val.textContent = C.vs === 'ms' ? (v >= 0 ? '' : '−') + Math.abs(v).toFixed(1) : (v >= 0 ? '' : '−') + Math.abs(Math.round(v / 10) * 10);
+  VSI.u2.textContent = C.vs === 'ms' ? 'm/s' : 'ft/min'; VSI.u2.setAttribute('font-size', C.vs === 'ms' ? 50 : 34); VSI.val.setAttribute('font-size', C.vs === 'ms' ? 112 : 84);
+}
+function buildTC() {
+  const svg = $('svgTC'); svg.innerHTML = ''; defsComunes(svg); const b = marco(svg), F2 = {'font-family': 'Arial,sans-serif', 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700};
+  txt(500, 150, 'D.C. ELEC.', Object.assign({'font-size': 34}, F2), svg);
+  txt(500, 300, 'TURN COORDINATOR', Object.assign({'font-size': 40}, F2), svg);
+  // marcas: alas niveladas (horizontal) y régimen estándar 2 min (20° más abajo)
+  [-1, 1].forEach(s => { [0, 20].forEach(d => { const a0 = s * (90 + d), [x1, y1] = P(500, 470, 430, a0), [x2, y2] = P(500, 470, 350, a0); el('line', {x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 18}, svg); }); });
+  txt(198, 660, 'L', Object.assign({'font-size': 72}, F2), svg); txt(802, 660, 'R', Object.assign({'font-size': 72}, F2), svg);
+  txt(500, 770, '2 MIN.', Object.assign({'font-size': 36}, F2), svg);
+  txt(500, 842, 'NO PITCH', Object.assign({'font-size': 30}, F2), svg); txt(500, 876, 'INFORMATION', Object.assign({'font-size': 30}, F2), svg);
+  // bola en su tubo
+  const R = 900, cy0 = -238, arcY = dx => cy0 + Math.sqrt(R * R - dx * dx);
+  const tubo = `M300,${arcY(-200).toFixed(1)} A${R},${R} 0 0 0 700,${arcY(200).toFixed(1)}`;
+  el('path', {d: tubo, stroke: '#111', 'stroke-width': 118, fill: 'none', 'stroke-linecap': 'round'}, svg);
+  el('path', {d: tubo, stroke: '#e9e9e9', 'stroke-width': 104, fill: 'none', 'stroke-linecap': 'round'}, svg);
+  [-52, 52].forEach(dx => el('line', {x1: 500 + dx, y1: arcY(dx) - 52, x2: 500 + dx, y2: arcY(dx) + 52, stroke: '#000', 'stroke-width': 9}, svg));
+  TCI.ball = el('circle', {r: 44, fill: '#111', stroke: '#000', 'stroke-width': 2}, svg); TCI.arcY = arcY;
+  // avión visto desde atrás
+  TCI.av = el('g', {}, svg);
+  // avión visto desde atrás, como el dibujo: ala alta larga y fina, deriva fina arriba, fuselaje redondo colgando
+  const W2 = '#f2f2f2';
+  el('path', {d: 'M-340,-4 L-60,-12 L60,-12 L340,-4 L340,6 L60,12 L-60,12 L-340,6 Z', fill: W2}, TCI.av);          // ala
+  el('rect', {x: -5, y: -78, width: 10, height: 70, fill: W2}, TCI.av);                                            // deriva
+  el('circle', {cx: 0, cy: 48, r: 46, fill: W2}, TCI.av);                                                          // fuselaje
+  el('circle', {cx: 0, cy: 48, r: 18, fill: 'none', stroke: '#9a9a9a', 'stroke-width': 4}, TCI.av);              // detalle central
+  marcoFin(svg, b, null);
+}
+function drawTC() {
+  const rot = Math.max(-45, Math.min(45, ah.S.yawRate / 3 * 20)); // 3°/s → marca de 2 min (20°)
+  TCI.av.setAttribute('transform', `translate(500 470) rotate(${rot.toFixed(1)} 0 0)`);
+  const dx = Math.max(-155, Math.min(155, (ah.S.slip || 0) * 160));
+  TCI.ball.setAttribute('cx', (500 + dx).toFixed(1)); TCI.ball.setAttribute('cy', TCI.arcY(dx).toFixed(1));
+}
+
 /* ---------- mando giratorio: arrastrar o tocar a izq./dcha. ---------- */
 function knobDrag(g, svg, fn, tapFn, longFn) {
   let x0 = null, acc = 0, lp = 0;
@@ -1161,7 +1265,7 @@ function destino() {
 const fmtD = m => { const v = cv('dist', m); return v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v); };
 
 /* ---------- lecturas numéricas bajo el instrumento ---------- */
-const NAMES = ['Girodireccional', 'Horizonte artificial', 'EFIS', 'VOR · ADF · DME', 'Flight data'];
+const NAMES = ['Girodireccional', 'Horizonte artificial', 'EFIS', 'VOR · ADF · DME', 'Flight data', 'Altímetro', 'Variómetro', 'Coordinador de virajes'];
 function navLectura() {
   const N = navState();
   if (N && N.flag) return [[N.mode + ' ' + fmtF(N.mode, N.freq), 'NAV', 'sin señal: no hay estación en alcance'], ['Sintonizar', '↖', 'toca la casilla de la estación'], ['DME', '---', '']];
@@ -1191,6 +1295,9 @@ function lectura() {
     navLectura(),
     [['Hora local', reloj(new Date()).slice(0, 5), 'UTC ' + reloj(new Date(), true).slice(0, 5) + 'Z'], ['Tiempo de vuelo', hms(tVuelo(), false), C.fl.off ? 'despegue ' + reloj(new Date(C.fl.off)).slice(0, 5) : (C.fl.auto ? 'arranca solo al despegar' : 'manual')],
      ['Depósito ' + C.fu.side, !C.fu.on ? 'OFF' : fuelResta() == null ? C.fu.int + ' min' : fuelResta() <= 0 ? 'CAMBIAR' : hms(fuelResta()).slice(3), 'cambio cada ' + C.fu.int + ' min']],
+    [['Altitud GPS', isFinite(F.alt) ? Math.round(cv('alt', F.alt)) + ' ' + ul('alt') : '---', 'no es la del altímetro'], ['Precisión', '±' + Math.round(cv('alt', F.acc || 0)) + ' ' + ul('alt'), 'GPS'], ['Variómetro', Math.round(cv('vs', F.vs)) + ' ' + ul('vs'), 'GPS']],
+    [['Variómetro', (C.vs === 'ms' ? cv('vs', F.vs).toFixed(1) : Math.round(cv('vs', F.vs) / 10) * 10) + ' ' + ul('vs'), 'GPS'], ['Altitud GPS', isFinite(F.alt) ? Math.round(cv('alt', F.alt)) + ' ' + ul('alt') : '---', ''], ['Velocidad suelo', Math.round(cv('spd', F.gs)) + ' ' + ul('spd'), '']],
+    [['Viraje', Math.abs(ah.S.yawRate).toFixed(1) + '°/s', Math.abs(ah.S.yawRate) > 2.6 && Math.abs(ah.S.yawRate) < 3.4 ? 'régimen estándar' : ''], ['Bola', Math.abs(ah.S.slip || 0) < 0.15 ? 'centrada' : (ah.S.slip > 0 ? 'derecha' : 'izquierda'), ''], ['Alabeo', Math.round(ah.S.roll) + '°', '']],
   ][instLectura()];
   $('read').innerHTML = items.map(([a, b, c]) => `<div class="rd"><span>${a}</span><b>${b}</b><small>${c || '&nbsp;'}</small></div>`).join('');
   $('iname').textContent = enPanel() ? NAMES[C.fI] : C.dual ? NAMES[C.inst] + ' + ' + NAMES[C.inst2] : NAMES[C.inst];
@@ -1201,7 +1308,7 @@ function lectura() {
   $('stG').className = 'st ' + (F.demo ? 'demo' : g ? 'ok' : 'ko');
 }
 function orientacion() { distribuir(); }
-const SVGS = ['svgHSI', 'svgAI', 'svgEFIS', 'svgNAV', 'svgFDS'], NI = SVGS.length;
+const SVGS = ['svgHSI', 'svgAI', 'svgEFIS', 'svgNAV', 'svgFDS', 'svgALT', 'svgVSI', 'svgTC'], NI = SVGS.length;
 // siguiente instrumento válido en la dirección d (en modo doble se salta el EFIS y el que ya está en el otro hueco)
 function siguiente(i, d, otro) { for (let k = 0; k < NI; k++) { i = ((i % NI) + NI) % NI; if (!C.dual || (i !== 2 && i !== otro)) return i; i += d || 1; } return i; }
 function mostrar(i, d) {
@@ -1429,7 +1536,7 @@ function diagnostico() {
 let lastRead = 0;
 function frame(now) {
   if (F.demo) demoStep(now);
-  const DR = [drawHSI, drawAI, drawEFIS, drawNAV, drawFDS];
+  const DR = [drawHSI, drawAI, drawEFIS, drawNAV, drawFDS, drawALT, drawVSI, drawTC];
   if (PV.length) PV.forEach(k => DR[k]()); else { DR[C.inst](); if (C.dual) DR[C.inst2](); }
   vueloAuto();
   alarmas(now);
@@ -1445,6 +1552,9 @@ function panel() {
   $('cfg').innerHTML = `
   <button class="done" style="margin:0 0 6px;background:#475569" onclick="document.getElementById('cfgWrap').hidden=true;ayuda()">? Cómo funciona</button>
   <div class="row"><button style="flex:1" onclick="document.getElementById('cfgWrap').hidden=true;document.getElementById('mPanel').querySelector('[data-t=VHF]').click()">Radio NAV</button><button style="flex:1" onclick="document.getElementById('mute').click()">Silenciar</button><button style="flex:1" onclick="document.getElementById('fs').click()">Pantalla completa</button></div>
+  <h3>Instrumentos</h3>
+  <div class="note">${enPanel() ? 'Toca un hueco del panel y elige aquí qué instrumento poner (o usa ◀ ▶).' : 'Elige el instrumento que quieres ver' + (C.dual ? ' en el hueco seleccionado' : '') + '.'}</div>
+  <div class="instL">${NAMES.map((n, k) => `<button data-inst="${k}" class="${k === focoK() ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Unidades</h3>
   <label>Velocidad</label>${sel('spd', [['kt', 'kt'], ['kmh', 'km/h'], ['mph', 'mph']])}
   <label>Altitud</label>${sel('alt', [['ft', 'ft'], ['m', 'm']])}
@@ -1503,6 +1613,7 @@ function panel() {
   <p class="note">Si algo falla, haz una captura de esta parte con el móvil quieto y mándamela.</p>
   <h3>Modo demostración</h3>${sel('demo', [[false, 'No'], [true, 'Sí']])}
   <button class="done" id="cfgOk">Hecho</button>`;
+  $('cfg').querySelectorAll('[data-inst]').forEach(bt => bt.onclick = () => ponerInst(+bt.dataset.inst));
   $('cfg').querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false;
     if (k === 'demo') { F.demo = v; demoT0 = performance.now(); } else if (k === 'alOn') { C.al.on = v; save(); } else if (k === 'sonTodo') { C.al.sonTodo = v; save(); } else if (k === 'flAuto') { C.fl.auto = v; save(); } else { C[k] = v; save(); }
@@ -1594,6 +1705,10 @@ const AYUDA = () => `
 <li>Al llegar a cero suena la alarma y sale el aviso «CAMBIO DE DEPÓSITO» (se repite cada minuto). Cuando cambies, <b>toca el mando FUEL</b> (o el aviso): alterna IZQ/DCH y vuelve a contar.</li>
 <li><b>Mando FUEL</b>: girarlo cambia el intervalo (de 5 en 5 min); mantenerlo pulsado activa o desactiva la alarma.</li>
 <li>Los tiempos se guardan: si cierras la app en vuelo, siguen contando.</li></ul></details>
+<details data-h="5"><summary>Altímetro, variómetro y coordinador</summary><ul>
+<li><b>Altímetro</b>: aguja larga = cientos, corta = miles. La caja da la altitud <b>GPS</b> exacta y su precisión (PREC). No usa presión: no hay QNH ni nivel de vuelo. El mando ALT ajusta la altitud.</li>
+<li><b>Variómetro</b>: 0 a la izquierda, subida hacia arriba y bajada hacia abajo; el triángulo rojo marca el valor y la caja lo da en número. Sale del GPS, con algo de retraso respecto a uno real.</li>
+<li><b>Coordinador de virajes</b>: el avión se inclina con el régimen de viraje del giróscopo; en la marca de 2 MIN el viraje es estándar (3°/s). La bola indica el derrape.</li></ul></details>
 <details data-h="d"><summary>Dos instrumentos a la vez</summary><ul>
 <li>En ⚙ → Pantalla → «Dos a la vez». En vertical van uno encima del otro y en horizontal uno al lado del otro, al mismo tamaño.</li>
 <li>Desliza el dedo sobre uno para cambiar solo ese. El EFIS no entra en este modo.</li></ul></details>
@@ -1608,7 +1723,7 @@ const AYUDA = () => `
 <button class="done" id="helpOk">Cerrar</button>`;
 function ayuda() {
   $('helpS').innerHTML = AYUDA(); $('helpWrap').hidden = false;
-  const d = $('helpS').querySelector(`details[data-h="${C.inst}"]`); if (d) d.open = true;
+  const d = $('helpS').querySelector(`details[data-h="${C.inst >= 5 ? 5 : C.inst}"]`); if (d) d.open = true;
   $('helpOk').onclick = () => { $('helpWrap').hidden = true; };
 }
 
@@ -1621,10 +1736,11 @@ let PV = []; // instrumentos visibles
 function rects() {
   const W = innerWidth, H = innerHeight, L = [], M = [], tab = enPanel();
   if (tab && W > H && C.tabH === 'efis2') {
-    // EFIS grande + columna de dos instrumentos a toda la altura; DATOS y PANEL bajo el EFIS
-    const s = H / 2, ew = W - s, eh = Math.min(H - 150, ew * 0.61), ewr = eh / 0.61, xc = C.colLado === 'dch' ? ew : 0, xe = C.colLado === 'dch' ? 0 : s;
-    L.push([C.t1, xc, 0, s, s], [C.t2, xc, s, s, s], [2, xe + (ew - ewr) / 2, 0, ewr, eh]);
-    M.push(['mDatos', xe, eh, ew * 0.55, H - eh, 3], ['mPanel', xe + ew * 0.55, eh, ew * 0.45, H - eh, 4]);
+    // EFIS grande + columna con un instrumento y DATOS GPS (el horizonte sobra: ya lo da el EFIS); PANEL a lo ancho bajo el EFIS
+    if (C.t1 === 1 || C.t1 === 2) C.t1 = 0;
+    const s = H / 2, ew = W - s, eh = Math.min(H - 170, ew * 0.61), ewr = eh / 0.61, xc = C.colLado === 'dch' ? ew : 0, xe = C.colLado === 'dch' ? 0 : s;
+    L.push([C.t1, xc, 0, s, s], [2, xe + (ew - ewr) / 2, 0, ewr, eh]);
+    M.push(['mDatos', xc, s, s, s, 2], ['mPanel', xe, eh, ew, H - eh, 8, 'ancho']);
   } else if (tab && W > H) {
     // seis huecos: FD · horizonte · DATOS / PANEL · girodireccional · VOR
     const cw = W / 3, rh = H / 2, q = Math.min(cw, rh), c = (cl, r, k) => L.push([k, cl * cw + (cw - q) / 2, r * rh + (rh - q) / 2, q, q]);
@@ -1633,7 +1749,8 @@ function rects() {
   } else if (tab) {
     // vertical: 2 x 2 y el EFIS debajo (o arriba); si sobra ancho junto al EFIS, va el PANEL
     const s = W / 2, eh0 = H - 2 * s, ew = Math.min(W, eh0 / 0.61), eh = ew * 0.61, yI = C.efV === 'arriba' ? eh0 : 0, yE = C.efV === 'arriba' ? 0 : 2 * s;
-    const SV = C.sv; L.push([SV[0], 0, yI, s, s], [SV[1], s, yI, s, s], [SV[2], 0, yI + s, s, s], [SV[3], s, yI + s, s, s]);
+    // con el EFIS en pantalla no se repite el horizonte: su hueco lo ocupa DATOS GPS
+    const SV = C.sv3; M.push(['mDatos', 0, yI, s, s, 2]); L.push([SV[0], s, yI, s, s], [SV[1], 0, yI + s, s, s], [SV[2], s, yI + s, s, s]);
     if (W - ew > 160) { L.push([2, 0, yE + (eh0 - eh) / 2, ew, eh]); M.push(['mPanel', ew, yE, W - ew, eh0, (W - ew) > eh0 ? 4 : 2]); }
     else L.push([2, (W - ew) / 2, yE + (eh0 - eh) / 2, ew, eh]);
   } else if (H >= W) {
@@ -1674,21 +1791,42 @@ function distribuir() {
 }
 // instrumento seleccionado (el que cambian las flechas) y su nombre en el PANEL
 function focoK() { return enPanel() ? C.fI : C.dual ? (C.foco ? C.inst2 : C.inst) : C.inst; }
+// con varios instrumentos: al tocar uno se marca en azul unos segundos; las flechas solo cambian el marcado
+let selOn = false, selT = 0;
+const varios = () => PV.filter(k => k !== 2).length > 1;
+function selec() { selOn = true; clearTimeout(selT); selT = setTimeout(() => { selOn = false; focoUI(); }, 6000); focoUI(); }
 function focoUI() {
-  const k = focoK(), varios = PV.length > 1;
-  SVGS.forEach((id, i) => $(id).classList.toggle('foco', varios && i === k && i !== 2));
-  const n = $('pName'); if (n) n.textContent = NAMES[k] || '';
+  const k = focoK(), v = varios();
+  SVGS.forEach((id, i) => $(id).classList.toggle('foco', v && selOn && i === k && i !== 2));
+  const n = $('pName'); if (n) { n.textContent = !v || selOn ? NAMES[k] || '' : 'Toca un instrumento'; n.classList.toggle('pide', v && !selOn); }
 }
 // flechas del PANEL: en el móvil cambian el instrumento; en la tablet cambian el seleccionado (si ya está en otro hueco, se intercambian)
 function flecha(d) {
+  if (varios() && !selOn) { toast('Toca primero el instrumento que quieres cambiar'); return; }
+  if (varios()) selec();
   if (!enPanel()) { cambiar(d, C.dual && C.foco === 1); return; }
   const W = innerWidth, H = innerHeight, ef2 = W > H && C.tabH === 'efis2';
-  const arr = ef2 ? [C.t1, C.t2] : W > H ? C.s6 : C.sv, ORD = [1, 0, 3, 4];
+  const arr = ef2 ? [C.t1] : W > H ? C.s6 : C.sv3, ORD = W > H && !ef2 ? [1, 0, 3, 4, 5, 6, 7] : [0, 3, 4, 5, 6, 7], n = ORD.length;
   let idx = arr.indexOf(C.fI); if (idx < 0) idx = 0;
-  const cur = arr[idx], nxt = ORD[(ORD.indexOf(cur) + d + 4) % 4], j = arr.indexOf(nxt);
+  const cur = arr[idx], nxt = ORD[(ORD.indexOf(cur) + d + n) % n], j = arr.indexOf(nxt);
   if (j >= 0) arr[j] = cur; arr[idx] = nxt;
-  if (ef2) { C.t1 = arr[0]; C.t2 = arr[1]; }
+  if (ef2) C.t1 = arr[0];
   C.fI = nxt; save(); mostrar(C.inst);
+}
+// elegir un instrumento concreto desde el MENU
+function ponerInst(k) {
+  if (!enPanel()) {
+    if (C.dual) { if (k === 2) { toast('El EFIS no entra en el modo de dos instrumentos'); return; }
+      if (C.foco === 1) { if (k === C.inst) C.inst = C.inst2; C.inst2 = k; } else { if (k === C.inst2) C.inst2 = C.inst; C.inst = k; } }
+    else C.inst = k;
+    save(); mostrar(C.inst); panel(); return;
+  }
+  const W = innerWidth, H = innerHeight, ef2 = W > H && C.tabH === 'efis2', arr = ef2 ? [C.t1] : W > H ? C.s6 : C.sv3;
+  if (k === 2) { if (W > H) { C.tabH = 'efis2'; save(); mostrar(C.inst); panel(); toast('Vista: EFIS + 2'); } else toast('En vertical el EFIS ya está en pantalla'); return; }
+  if (k === 1 && (ef2 || W <= H)) { toast('Con el EFIS en pantalla no se repite el horizonte'); return; }
+  let idx = arr.indexOf(C.fI); if (idx < 0) idx = 0;
+  const cur = arr[idx], j = arr.indexOf(k); if (j >= 0) arr[j] = cur; arr[idx] = k;
+  if (ef2) C.t1 = arr[0]; C.fI = k; save(); mostrar(C.inst); panel();
 }
 // tecla VISTA de la tablet: cambia la distribución del panel
 function vista() {
@@ -1757,8 +1895,8 @@ function verMenus(on) {
 function gestos() {
   const st = $('stage'); let p0 = null;
   st.addEventListener('pointerdown', e => { const sv = e.target.closest('svg');
-    if (enPanel() && sv) { const k = SVGS.indexOf(sv.id); if (k >= 0 && k !== 2 && k !== C.fI) { C.fI = k; save(); lectura(); focoUI(); } }
-    if (C.dual && !enPanel() && sv) { const f = sv.id === SVGS[C.inst2] ? 1 : 0; if (f !== C.foco) { C.foco = f; save(); lectura(); focoUI(); } }
+    if (enPanel() && sv) { const k = SVGS.indexOf(sv.id); if (k >= 0 && k !== 2) { C.fI = k; save(); lectura(); selec(); } }
+    if (C.dual && !enPanel() && sv) { C.foco = sv.id === SVGS[C.inst2] ? 1 : 0; save(); lectura(); selec(); }
     if (e.target.closest('[data-int]')) { p0 = null; return; } p0 = {x: e.clientX, y: e.clientY, t: Date.now(), slot: C.foco}; });
   st.addEventListener('pointerup', e => {
     if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y, dt = Date.now() - p0.t, pp = p0; p0 = null;
@@ -1785,7 +1923,7 @@ function cambiar(d, segundo) {
 
 /* ---------- arranque ---------- */
 function init() {
-  buildHSI(); buildAI(); buildEFIS(); buildNAV(); buildFDS(); tema(); ah.S.slave = C.slave;
+  buildHSI(); buildAI(); buildEFIS(); buildNAV(); buildFDS(); buildALT(); buildVSI(); buildTC(); tema(); ah.S.slave = C.slave;
   mostrar(C.inst || 0);
   $('prev').onclick = () => cambiar(-1); $('next').onclick = () => cambiar(1); modoPantalla();
   gestos();
@@ -1819,7 +1957,7 @@ function offline() {
   }).catch(() => { o.textContent = '⚠ No se pudo activar el modo sin conexión. Vuelve a abrirla con cobertura.'; });
 }
 offline();
-window.EFIS = {ah, F, C, panelLayout, distribuir, radio, NDB, mostrar, draw: [drawHSI, drawAI, drawEFIS, drawNAV, drawFDS], distBrg, cercanos, navState, AL, importar, DG, get orient() { return orient; }};
+window.EFIS = {ah, F, C, panelLayout, distribuir, radio, NDB, mostrar, draw: [drawHSI, drawAI, drawEFIS, drawNAV, drawFDS, drawALT, drawVSI, drawTC], distBrg, cercanos, navState, AL, importar, DG, get orient() { return orient; }};
 init();
 })();
 </script>
