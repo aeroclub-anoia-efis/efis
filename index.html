@@ -384,16 +384,32 @@ const AH = (() => {
         S.yawOff += err * k; S.slaved = true;
       }
       S.hdg = norm360(yawG + S.yawOff);
-      // bola: gravedad aparente lateral
-      // bola y coordinador amortiguados, como un instrumento real (líquido en el tubo, giróscopo con inercia):
-      // filtro de paso bajo (bola ~1,5 s, viraje ~1 s), zona muerta para ignorar vibraciones y escala más realista
+      // ---------- BOLA (inclinómetro): gravedad aparente lateral, amortiguada como el líquido del tubo ----------
       const ar = v3.dot(acc, S.right), au = v3.dot(acc, S.up), lat = -(ar / (Math.abs(au) || 1));
-      const aS = Math.min(1, dt / 1.5), aT = Math.min(1, dt / 1.0);
-      S.latF = (S.latF || 0) + (lat - (S.latF || 0)) * aS;
-      S.turnF = (S.turnF || 0) + (S.yawRate - (S.turnF || 0)) * aT;
+      S.latF = (S.latF || 0) + (lat - (S.latF || 0)) * Math.min(1, dt / 2.0);
       const zm = (v, z) => Math.abs(v) < z ? 0 : v - Math.sign(v) * z;
-      S.slip = Math.max(-1, Math.min(1, zm(S.latF, 0.012) / 0.2));   // a fondo con 0,2 g laterales
-      S.turnRate = zm(S.turnF, 0.25);                                  // °/s para el coordinador
+      S.slip = Math.max(-1, Math.min(1, zm(S.latF, 0.02) / 0.2));     // a fondo con 0,2 g laterales
+
+      // ---------- COORDINADOR: régimen de viraje (°/s) alrededor de la vertical ----------
+      // 1) sin cabeceo: se quita el giro alrededor del eje transversal del avión (subir/bajar el morro no es virar)
+      const wNP = v3.sub(w, v3.scale(S.right, v3.dot(w, S.right)));
+      const yr = -v3.dot(wNP, u) * R2D;
+      // 2) amortiguado como el giróscopo real (~1,5 s)
+      S.tcG = (S.tcG || 0) + (yr - (S.tcG || 0)) * Math.min(1, dt / 1.5);
+      // 3) con GPS en vuelo (> 15 kt): la derrota GPS (sin deriva ni cabeceo) corrige poco a poco el sesgo del giróscopo
+      const gpsV = S.gpsOk && S.gs > 7.7 && isFinite(S.trkRate) && Date.now() - S.gsT < 3000;
+      if (gpsV) S.tcB = (S.tcB || 0) + ((S.tcG - (S.tcB || 0)) - S.trkRate) * Math.min(1, dt / 8);
+      // en tierra quieto y recto: el sesgo se aprende solo
+      else if (S.stillT > 2) S.tcB = (S.tcB || 0) + (S.tcG - (S.tcB || 0)) * Math.min(1, dt / 4);
+      let tr = S.tcG - (S.tcB || 0);
+      // 4) ¿viraje de verdad? un viraje real lleva inclinación (o resbale). Con alas niveladas y bola centrada,
+      //    los giros pequeños se tratan como ruido o cabeceo y el avioncito se queda quieto
+      const nivel = Math.abs(S.roll) < 3 && Math.abs(S.slip) < 0.15;
+      const zona = gpsV ? (nivel ? 1.0 : 0.3) : (nivel ? 1.2 : 0.8);
+      { const m = Math.abs(tr); tr = m < zona ? 0 : m < 2 * zona ? Math.sign(tr) * (m - zona) * 2 : tr; } // zona muerta sin restar en virajes reales
+      // 5) movimiento suave del avioncito (sin saltos)
+      const maxD = 4 * dt;   // como mucho 4 °/s de cambio por segundo
+      S.turnRate = (S.turnRate || 0) + Math.max(-maxD, Math.min(maxD, tr - (S.turnRate || 0)));
     }
 
     // calibración de montaje: el avión está nivelado. Delante = hacia donde mira la parte trasera del móvil
@@ -413,6 +429,11 @@ const AH = (() => {
     }
     function gps(gs, trk, t) {
       if (S.gsT && t > S.gsT) { const a = (gs - S.gsPrev) / ((t - S.gsT) / 1000); S.along = S.along * 0.6 + Math.max(-3, Math.min(3, a)) * 0.4; }
+      // régimen de viraje según la derrota GPS (°/s), suavizado
+      if (S.trkT && isFinite(S.trk) && isFinite(trk) && gs > 7.7) { const dts = (t - S.trkT) / 1000;
+        if (dts > 0.3 && dts < 4) { const r = wrap(trk - S.trk) / dts; S.trkRate = isFinite(S.trkRate) ? S.trkRate * 0.5 + r * 0.5 : r; } }
+      else S.trkRate = NaN;
+      S.trkT = t;
       S.gsPrev = gs; S.gsT = t; S.gs = gs; S.trk = trk; S.gpsOk = true;
     }
     return { S, step, calibrate, setHeading, gps, init, setBias };
@@ -481,7 +502,7 @@ const ah = AH.create();
 /* ---------- ajustes ---------- */
 const DEF = {spd:'kt', alt:'ft', vs:'fpm', dist:'NM', tema:'dia', varm:2, slave:'gps', dest:'auto', sel:0,
   wdir:null, wspd:null, altOff:0, arcos:false, vs0:45, vfe:85, vno:110, vne:140, inst:0,
-  inm:'auto', navMode:'GPS', navSt:null, fV:null, fVs:null, fA:null, fAs:null, obs:0, route:null, cdiNM:2, dual:false, inst2:1, foco:0, tab:'panel', tabH:'cuatro', s6:[4,1,8,0,3], sv:[1,0,3,4], sv4:[8,0,3,4], colLado:'izq', efV:'abajo', t1:1, t2:3, fI:1,
+  inm:'auto', navMode:'GPS', brgPtr:false, navSt:null, fV:null, fVs:null, fA:null, fAs:null, obs:0, route:null, cdiNM:2, dual:false, inst2:1, foco:0, tab:'panel', tabH:'cuatro', s6:[4,1,8,0,3], sv:[1,0,3,4], sv4:[8,0,3,4], colLado:'izq', efV:'abajo', t1:1, t2:3, fI:1,
   fl:{run:false, t0:0, acc:0, off:null, auto:true}, fu:{on:true, int:30, t0:null, side:'IZQ'},
   al:{on:true, bank:60, pup:null, pdn:null, vs:null, gps:true, ruta:true, lleg:true, altMin:null, sonTodo:false}, alVer:2};
 let C = Object.assign({}, DEF);
@@ -897,7 +918,10 @@ function buildNAV() {
   NV.brg = el('g', {}, svg);
   el('path', {d: `M0,${-R + 22} L-26,${-R + 62} L-9,${-R + 58} L-9,-150 L9,-150 L9,${-R + 58} L26,${-R + 62} Z`, fill: '#3fd7f2'}, NV.brg);
   el('rect', {x: -9, y: 150, width: 18, height: R - 172, fill: '#3fd7f2'}, NV.brg);
-  // flecha de curso, barra de desviación y TO/FROM (magenta)
+  // aguja de marcación opcional en VOR/GPS: fina, blanca y de punta hueca (no se confunde con la del ADF)
+  NV.brg2 = el('g', {}, svg);
+  el('path', {d: `M0,${-R + 20} L-22,${-R + 58} M0,${-R + 20} L22,${-R + 58} M0,${-R + 22} L0,-128 M0,128 L0,${R - 24} M-18,${R - 40} L0,${R - 24} L18,${R - 40}`, fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, NV.brg2);
+  // flecha de curso, barra de desviación y TO/FROM (verde en VOR, magenta en GPS)
   NV.crs = el('g', {}, svg);
   el('path', {d: `M0,${-R + 36} L-30,${-R + 96} L-11,${-R + 92} L-11,-150 L11,-150 L11,${-R + 92} L30,${-R + 96} Z`, fill: '#ff2bd6'}, NV.crs);
   el('rect', {x: -11, y: 150, width: 22, height: R - 186, fill: '#ff2bd6'}, NV.crs);
@@ -1077,11 +1101,16 @@ function drawNAV0() {
   const fTxt = N && N.mode !== 'GPS' ? (fAct ? fmtF(N.mode, fAct) : N.freq && N.tipo !== 'AD' ? String(N.freq) : '') : '';
   NV.fq.textContent = fTxt;
   NV.tfL.style.display = 'none';
-  if (!N || N.flag) { NV.dv.textContent = '---'; NV.eta.textContent = '--:--'; NV.id.textContent = N && N.flag ? 'NAV' : ''; NV.brg.style.display = NV.crs.style.display = 'none'; return; }
+  if (!N || N.flag) { NV.dv.textContent = '---'; NV.eta.textContent = '--:--'; NV.id.textContent = N && N.flag ? 'NAV' : ''; NV.brg.style.display = NV.crs.style.display = NV.brg2.style.display = 'none'; return; }
   const dv = cv('dist', N.dist); NV.dv.textContent = dv < 100 ? dv.toFixed(1) : Math.round(dv); NV.id.textContent = N.ident.slice(0, fTxt ? 4 : 6);
-  NV.brg.style.display = ''; NV.brg.setAttribute('transform', `translate(500 505) rotate(${(N.brgMag - h).toFixed(1)})`);
-  const adf = N.mode === 'ADF'; NV.crs.style.display = adf || N.dme ? 'none' : ''; NV.dots.style.display = adf ? 'none' : '';
-  if (N.dme) NV.brg.style.display = 'none'; // un DME solo da distancia, no rumbo
+  const adf = N.mode === 'ADF', rotB = `translate(500 505) rotate(${(N.brgMag - h).toFixed(1)})`;
+  // ADF: solo su aguja. VOR y GPS: solo flecha de curso (+ aguja fina opcional). DME: solo distancia.
+  NV.brg.style.display = adf ? '' : 'none'; NV.brg.setAttribute('transform', rotB);
+  NV.brg2.style.display = !adf && !N.dme && C.brgPtr ? '' : 'none'; NV.brg2.setAttribute('transform', rotB);
+  NV.crs.style.display = adf || N.dme ? 'none' : ''; NV.dots.style.display = adf || N.dme ? 'none' : '';
+  const col = N.mode === 'GPS' ? '#ff2bd6' : '#22e06b';
+  if (NV.crsCol !== col) { NV.crsCol = col; NV.crs.querySelectorAll('path,rect').forEach(e => e.setAttribute('fill', col)); NV.tfL.setAttribute('fill', col); }
+  NV.src.setAttribute('fill', adf ? '#3fd7f2' : col);
   NV.crs.setAttribute('transform', `translate(500 505) rotate(${(N.course - h).toFixed(1)})`);
   NV.dev.setAttribute('x', (-11 + N.dev * 72).toFixed(1));
   NV.tf.setAttribute('transform', N.to ? '' : 'rotate(180)');
@@ -1607,6 +1636,7 @@ function panel() {
   <div class="note">Con dos: arriba y abajo en vertical, lado a lado en horizontal. Desliza sobre cada uno para cambiarlo (el EFIS va solo).</div>
   <label>Tiempo de vuelo</label>${sel('flAuto', [['true', 'Automático (despegue/aterrizaje)'], ['false', 'Manual']])}
   <label>Solo instrumento (menús al tocar)</label>${sel('inm', [['auto', 'Auto (móvil)'], ['si', 'Siempre'], ['no', 'Nunca']])}
+  <label>VOR / GPS: aguja de marcación a la estación</label>${sel('brgPtr', [['false', 'No'], ['true', 'Sí (aguja fina)']])}
   <h3>Rumbo</h3>
   <label>Corrección del giróscopo</label>${sel('slave', [['gps', 'GPS'], ['compass', 'Brújula'], ['manual', 'Manual (DG)']])}
   <div class="row"><label>Ajustar rumbo a</label><input id="setH" inputmode="numeric" placeholder="${pad3(magHdg())}"><button id="setHb">Poner</button></div>
