@@ -388,7 +388,7 @@ const AH = (() => {
       const ar = v3.dot(acc, S.right), au = v3.dot(acc, S.up), lat = -(ar / (Math.abs(au) || 1));
       S.latF = (S.latF || 0) + (lat - (S.latF || 0)) * Math.min(1, dt / 2.0);
       const zm = (v, z) => Math.abs(v) < z ? 0 : v - Math.sign(v) * z;
-      S.slip = Math.max(-1, Math.min(1, zm(S.latF, 0.02) / 0.2));     // a fondo con 0,2 g laterales
+      S.slip = Math.max(-1, Math.min(1, zm(S.latF - (S.latOff || 0), 0.02) / 0.2));     // a fondo con 0,2 g laterales
 
       // ---------- COORDINADOR: régimen de viraje (°/s) alrededor de la vertical ----------
       // 1) sin cabeceo: se quita el giro alrededor del eje transversal del avión (subir/bajar el morro no es virar)
@@ -421,8 +421,10 @@ const AH = (() => {
       const back = [0, 0, -1], top = [0, 1, 0];
       let f = Math.abs(v3.dot(back, upD)) < 0.75 ? back : top;      // vertical → atrás; tumbado → arriba
       f = v3.unit(v3.sub(f, v3.scale(upD, v3.dot(f, upD))));          // horizontal
-      S.fwd = f; S.up = upD; S.right = v3.unit(v3.cross(f, upD)); S.mounted = true; S.slaved = false;
+      S.fwd = f; S.up = upD; S.right = v3.unit(v3.cross(f, upD)); S.mounted = true; S.slaved = false; S.latOff = 0; S.tcB = 0;
     }
+    // centrar bola y avioncito (avión parado y nivelado), sin recalibrar
+    function zeroTC() { S.latOff = S.latF || 0; S.tcB = S.tcG || 0; S.turnRate = 0; S.slip = 0; }
     function setBias(gDeg) { S.bias = [gDeg[0] * D2R, gDeg[1] * D2R, gDeg[2] * D2R]; }
     function setHeading(h) { // ajuste manual (como el mando de un direccional)
       const fE = qrot(S.q, S.fwd); const yawG = norm360(Math.atan2(fE[0], fE[1]) * R2D); S.yawOff = wrap(h - yawG);
@@ -436,7 +438,7 @@ const AH = (() => {
       S.trkT = t;
       S.gsPrev = gs; S.gsT = t; S.gs = gs; S.trk = trk; S.gpsOk = true;
     }
-    return { S, step, calibrate, setHeading, gps, init, setBias };
+    return { S, step, calibrate, setHeading, gps, init, setBias, zeroTC };
   }
   return { create, qrot, qrotInv, qmul, qnorm, qFromTo, v3, D2R, R2D, G, wrap, norm360 };
 })();
@@ -1167,8 +1169,8 @@ function buildFDS() {
   // hora de despegue e intervalo, en una línea dentro de la esfera (sin pisar las marcas)
   t(282, 748, 'OFF', 20, '#9aa6b4', 'start'); FDI.off = t(470, 748, '--:--', 32, '#fff', 'end');
   t(560, 748, 'INT', 20, '#f59e0b', 'start'); FDI.int = t(718, 748, "30'", 32, '#f59e0b', 'end');
-  txt(115, 800, 'FLT', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#4ade80'}, mono), b);
-  txt(885, 800, 'FUEL', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#f59e0b'}, mono), b);
+  txt(80, 800, 'FLT', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#4ade80'}, mono), b);
+  txt(920, 800, 'FUEL', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#f59e0b'}, mono), b);
   // mando FLT: toque = marcha/paro · mantener = poner a cero
   const kF = el('g', {style: 'cursor:pointer', 'data-int': 1}, svg); mando(kF, 115, 885, 72);
   knobDrag(kF, svg, () => {}, () => C.fl.run ? vueloStop() : vueloStart(), () => vueloReset());
@@ -1242,7 +1244,9 @@ function buildVSI() {
   VSI.u2 = txt(830, 554, 'm/s', {'text-anchor': 'middle', 'font-size': 50, 'font-weight': 700, fill: '#fff', 'font-family': 'Arial,sans-serif'}, svg);
   VSI.ptr = el('g', {}, svg);
   el('path', {d: 'M0,-276 L-24,-214 L24,-214 Z', fill: 'none', stroke: '#ff3b30', 'stroke-width': 9, 'stroke-linejoin': 'round'}, VSI.ptr); // por dentro de los números, apuntando a la escala
-  marcoFin(svg, b, null);
+  // mando: toque = cambiar unidades (ft/min ↔ m/s) · mantener = poner a cero (vuelve a empezar el cálculo)
+  marcoFin(svg, b, () => {}, 885, 885, () => { C.vs = C.vs === 'ms' ? 'fpm' : 'ms'; save(); buildVsScale(); toast('Variómetro en ' + (C.vs === 'ms' ? 'm/s' : 'ft/min')); },
+    () => { altHist.length = 0; F.vs = 0; toast('Variómetro a cero'); });
   escalaVSI();
 }
 function escalaVSI() { // 0 a la izquierda; subida hacia arriba, bajada hacia abajo (±120°)
@@ -1285,7 +1289,11 @@ function buildTC() {
   el('path', {d: 'M-135,-38 L-15,-42 L15,-42 L135,-38 L135,-30 L15,-27 L-15,-27 L-135,-30 Z', fill: W2}, TCI.av);  // timón de profundidad
   el('circle', {cx: 0, cy: 48, r: 46, fill: W2}, TCI.av);                                                          // fuselaje
   el('circle', {cx: 0, cy: 48, r: 18, fill: 'none', stroke: '#9a9a9a', 'stroke-width': 4}, TCI.av);              // detalle central
-  marcoFin(svg, b, null);
+  // mando: mantener = centrar bola y avioncito (con el avión parado y nivelado)
+  marcoFin(svg, b, () => {}, 885, 885, () => toast('Mantén pulsado para centrar la bola y el avioncito'), () => {
+    if ((F.gs || 0) > 3 && !F.demo) { toast('Solo con el avión parado'); return; }
+    if (Math.abs(ah.S.roll) > 5) { toast('Nivela el avión (o calibra con CAL)'); return; }
+    ah.zeroTC(); toast('Bola y avioncito centrados'); });
 }
 function drawTC() {
   const rot = Math.max(-45, Math.min(45, (ah.S.turnRate ?? ah.S.yawRate) / 3 * 20)); // 3°/s → marca de 2 min (20°)
@@ -1789,8 +1797,8 @@ const AYUDA = () => `
 <li>Los tiempos se guardan: si cierras la app en vuelo, siguen contando.</li></ul></details>
 <details data-h="5"><summary>Altímetro, variómetro y coordinador</summary><ul>
 <li><b>Altímetro</b>: aguja larga = cientos, corta = miles. La caja da la altitud <b>GPS</b> exacta y su precisión (PREC). No usa presión: no hay QNH ni nivel de vuelo. El mando ALT ajusta la altitud.</li>
-<li><b>Variómetro</b>: 0 a la izquierda, subida hacia arriba y bajada hacia abajo; el triángulo rojo marca el valor y la caja lo da en número. Sale del GPS, con algo de retraso respecto a uno real.</li>
-<li><b>Coordinador de virajes</b>: el avión se inclina con el régimen de viraje del giróscopo; en la marca de 2 MIN el viraje es estándar (3°/s). La bola indica el derrape.</li></ul></details>
+<li><b>Variómetro</b>: 0 a la izquierda, subida hacia arriba y bajada hacia abajo; el triángulo rojo marca el valor y la caja lo da en número. Sale del GPS, con algo de retraso respecto a uno real. <b>Mando</b>: un toque cambia entre ft/min y m/s; mantenerlo pulsado lo pone a cero.</li>
+<li><b>Coordinador de virajes</b>: el avión se inclina con el régimen de viraje del giróscopo; en la marca de 2 MIN el viraje es estándar (3°/s). La bola indica el derrape. <b>Mando</b>: mantenerlo pulsado, con el avión parado y nivelado, centra la bola y el avioncito.</li></ul></details>
 <details data-h="d"><summary>Dos instrumentos a la vez</summary><ul>
 <li>En ⚙ → Pantalla → «Dos a la vez». En vertical van uno encima del otro y en horizontal uno al lado del otro, al mismo tamaño.</li>
 <li>Desliza el dedo sobre uno para cambiar solo ese. El EFIS no entra en este modo.</li></ul></details>
@@ -2033,7 +2041,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '2026-12-03d';
+const APP_VER = '2026-12-03f';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
