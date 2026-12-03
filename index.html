@@ -2020,13 +2020,28 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
+const APP_VER = '2026-12-03c';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     o.textContent = '⚠ Ábrelo desde la dirección https para poder usarlo sin conexión.'; return; }
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-    o.innerHTML = '✔ <b>Disponible sin conexión.</b> Instálala en la pantalla de inicio para abrirla en vuelo sin cobertura.';
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+    // buscar versión nueva al abrir y cada vez que se vuelve a la app (con cobertura)
+    const mira = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    mira(); document.addEventListener('visibilitychange', () => { if (!document.hidden) mira(); });
+    return navigator.serviceWorker.ready;
+  }).then(() => {
+    o.innerHTML = '✔ <b>Disponible sin conexión.</b> Instálala en la pantalla de inicio para abrirla en vuelo sin cobertura.<br>Versión ' + APP_VER;
   }).catch(() => { o.textContent = '⚠ No se pudo activar el modo sin conexión. Vuelve a abrirla con cobertura.'; });
+  // versión nueva instalada: se ofrece actualizar, pero nunca en vuelo (se aplicará al volver a abrir)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habia || (F.gs || 0) > 8) return;
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#2563eb;color:#fff;font:700 15px system-ui;padding:12px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer';
+    d.textContent = '⟳ Nueva versión del EFIS · toca para actualizar';
+    d.onclick = () => location.reload(); document.body.appendChild(d);
+  });
 }
 offline();
 window.EFIS = {ah, F, C, panelLayout, distribuir, radio, NDB, mostrar, draw: [drawHSI, drawAI, drawEFIS, drawNAV, drawFDS, drawALT, drawVSI, drawTC], distBrg, cercanos, navState, AL, importar, DG, get orient() { return orient; }};
