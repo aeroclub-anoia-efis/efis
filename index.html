@@ -563,11 +563,11 @@ function marco(svg) {
   el('circle', {cx: 500, cy: 500, r: 425, fill: '#000'}, b);
   return b;
 }
-function marcoFin(svg, b, knobFn, kx = 885, ky = 885, tapFn) {
-  if (kx !== 500) el('rect', {x: 395, y: 928, width: 210, height: 40, rx: 6, fill: '#2a2d31'}, b);
-  if (kx !== 500) txt(500, 955, 'AEROCLUB ANOIA', {'text-anchor': 'middle', 'font-size': 20, fill: '#80858c', 'font-weight': 700, 'letter-spacing': 2, 'font-family': 'Arial,sans-serif'}, b);
+function marcoFin(svg, b, knobFn, kx = 885, ky = 885, tapFn, longFn) {
+  if (kx !== 500) el('rect', {x: 395, y: 941, width: 210, height: 34, rx: 6, fill: '#2a2d31'}, b);
+  if (kx !== 500) txt(500, 965, 'AEROCLUB ANOIA', {'text-anchor': 'middle', 'font-size': 20, fill: '#80858c', 'font-weight': 700, 'letter-spacing': 2, 'font-family': 'Arial,sans-serif'}, b);
   const k = el('g', {style: 'cursor:pointer', 'data-int': 1}, svg); mando(k, kx, ky, 72);
-  if (knobFn) knobDrag(k, svg, knobFn, tapFn);
+  if (knobFn) knobDrag(k, svg, knobFn, tapFn, longFn);
   return k;
 }
 
@@ -600,7 +600,7 @@ function buildHSI() {
   // fijo: triángulos naranjas cada 45° (el de arriba es la línea de fe)
   for (let d = 0; d < 360; d += 45) {
     const g = el('g', {transform: `rotate(${d} 500 500)`}, svg);
-    el('path', {d: 'M500,92 L476,52 L524,52 Z', fill: '#ff7a1a'}, g);
+    el('path', {d: d === 180 ? 'M500,92 L483,64 L517,64 Z' : 'M500,92 L476,52 L524,52 Z', fill: '#ff7a1a'}, g); // el de abajo, más corto: no pisa el rótulo
   }
   // avión amarillo (silueta)
   el('path', {d: 'M500,248 C508,262 512,290 512,330 L512,420 L668,520 L668,560 L512,520 L512,640 L548,700 L548,712 L522,705 L516,690 L506,712 L500,700 L494,712 L484,690 L478,705 L452,712 L452,700 L488,640 L488,520 L332,560 L332,520 L488,420 L488,330 C488,290 492,262 500,248 Z',
@@ -620,7 +620,7 @@ function buildHSI() {
   HSI.to = txt(352, 672, '----', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
   HSI.du = txt(648, 622, 'NM', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
   HSI.dv = txt(648, 672, '---', Object.assign({'font-size': 44, fill: '#2ee05a', 'text-anchor': 'middle'}, f), svg);
-  HSI.knob = marcoFin(svg, b, d => { C.sel = norm360(Math.round(C.sel + d)); save(); });
+  HSI.knob = marcoFin(svg, b, d => { C.sel = norm360(Math.round(C.sel + d)); save(); }, 885, 885, null, syncHdg);
   txt(885, 800, 'HDG', {'text-anchor': 'middle', 'font-size': 28, fill: '#3fd7f2', 'font-weight': 700, 'font-family': 'Consolas,Menlo,monospace'}, b);
 }
 function drawHSI() {
@@ -692,7 +692,7 @@ function buildAI() {
   el('line', {x1: 500 - dx + 4, y1: yc, x2: 500 + dx - 4, y2: yc, stroke: '#141618', 'stroke-width': 8}, fal);
   el('line', {x1: 500 - dx + 14, y1: yc + 9, x2: 500 + dx - 14, y2: yc + 9, stroke: '#5c6066', 'stroke-width': 2.5, 'stroke-opacity': .7}, fal);
   tornillo(fal, 885, 885, 40);
-  AI.knob = marcoFin(svg, b, d => { ah.S.pitchTrim = Math.max(-10, Math.min(10, ah.S.pitchTrim + d / 4)); }, 500, 850, () => abrirCal());
+  AI.knob = marcoFin(svg, b, d => { ah.S.pitchTrim = Math.max(-10, Math.min(10, ah.S.pitchTrim + d / 4)); }, 500, 850, null, () => { ah.S.pitchTrim = 0; toast('Avioncito centrado'); });
 }
 function drawAI() {
   const r = ah.S.roll, p = ah.S.pitch, off = Math.max(-40, Math.min(40, p)) * AI.ppd;
@@ -816,9 +816,9 @@ function buildEFIS() {
   tecla(170, 'CAL', () => abrirCal()); tecla(296, 'ALT', () => ajustarAlt());
   tecla(422, 'D/N', () => { C.tema = C.tema === 'noche' ? 'dia' : 'noche'; save(); tema(); });
   tecla(548, 'MENU', () => $('gear').click());
-  // mando: girar = mosca de rumbo (HDG) · mantener = calibrar
+  // mando HDG: toque/mantener a un lado = mosca · pulsación larga en el centro = mosca al rumbo actual
   const kE = el('g', {style: 'cursor:pointer', 'data-int': 1}, raiz); mando(kE, 860, 552, 32);
-  knobDrag(kE, raiz, d => { C.sel = norm360(Math.round(C.sel + d)); save(); });
+  knobDrag(kE, raiz, d => { C.sel = norm360(Math.round(C.sel + d)); save(); }, null, syncHdg);
   txt(806, 560, 'HDG', {'text-anchor': 'end', 'font-size': 18, 'font-weight': 800, fill: '#3fd7f2', 'font-family': 'Consolas,Menlo,monospace'}, raiz);
   buildVsScale(); buildBands();
 }
@@ -957,10 +957,10 @@ function buildNAV() {
   txt(115, 800, 'HDG', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#3fd7f2'}, mono), b);
   txt(885, 800, 'CRS', Object.assign({'text-anchor': 'middle', 'font-size': 28, fill: '#ff2bd6'}, mono), b);
   NV.knobH = el('g', {style: 'cursor:pointer', 'data-int': 1}, svg); mando(NV.knobH, 115, 885, 72);
-  knobDrag(NV.knobH, svg, d => { C.sel = norm360(Math.round(C.sel + d)); NV.hdgT = Date.now(); save(); });
+  knobDrag(NV.knobH, svg, d => { C.sel = norm360(Math.round(C.sel + d)); NV.hdgT = Date.now(); save(); }, null, syncHdg);
   NV.knob = marcoFin(svg, b, d => {
     if (C.navMode === 'GPS') { if (!NV.avT || Date.now() - NV.avT > 4000) { NV.avT = Date.now(); toast('En modo GPS el curso lo marca la ruta al destino. Toca «GPS» en la esfera para pasar a VOR.'); } return; }
-    C.obs = norm360(Math.round(C.obs + d)); save(); });
+    C.obs = norm360(Math.round(C.obs + d)); save(); }, 885, 885, null, syncCrs);
 }
 /* ---------- radio NAV: frecuencias, alcance y búsqueda ---------- */
 const ALCANCE = {VOR: 150 * 1852, ADF: 60 * 1852};
@@ -1154,11 +1154,11 @@ function buildFDS() {
   FDI.sec = el('circle', {r: 11, fill: '#ffe11a'}, svg);
   const t = (x, y, s, sz, col, anc) => txt(x, y, s, Object.assign({'text-anchor': anc || 'middle', 'font-size': sz, fill: col}, mono), svg);
   t(cx, 192, 'FLIGHT DATA', 26, '#8a95a3');
-  t(215, 256, 'LCL', 26, '#fff', 'start'); FDI.lcl = t(540, 292, '00:00:00', 70, '#fff');
-  t(200, 362, 'UTC', 26, '#3fd7f2', 'start'); FDI.utc = t(540, 390, '00:00:00Z', 56, '#3fd7f2');
+  t(238, 296, 'LCL', 27, '#fff', 'start'); FDI.lcl = t(565, 304, '00:00:00', 60, '#fff');
+  t(222, 378, 'UTC', 27, '#3fd7f2', 'start'); FDI.utc = t(578, 388, '00:00:00Z', 60, '#3fd7f2');
   el('line', {x1: 175, y1: 430, x2: 825, y2: 430, stroke: '#ffffff40', 'stroke-width': 3}, svg);
-  t(190, 520, 'FLT', 26, '#4ade80', 'start'); FDI.flt = t(540, 548, '00:00:00', 76, '#4ade80');
-  FDI.est = t(cx, 592, '', 22, '#9aa6b4');
+  t(196, 516, 'FLT', 27, '#4ade80', 'start'); FDI.flt = t(548, 540, '00:00:00', 100, '#4ade80');
+  FDI.est = t(cx, 590, '', 22, '#9aa6b4');
   el('rect', {x: 262, y: 616, width: 476, height: 78, rx: 14, fill: '#000', stroke: '#f59e0b', 'stroke-width': 4}, svg);
   FDI.fbox = svg.lastChild;
   t(284, 649, 'FUEL', 22, '#f59e0b', 'start'); FDI.side = t(284, 679, 'IZQ', 26, '#f59e0b', 'start');
@@ -1296,17 +1296,30 @@ function drawTC() {
 
 /* ---------- mando giratorio: arrastrar o tocar a izq./dcha. ---------- */
 function knobDrag(g, svg, fn, tapFn, longFn) {
-  let x0 = null, acc = 0, lp = 0;
+  // toque a un lado = 1 paso · mantener a un lado = avanza solo, cada vez más rápido · arrastrar = girar
+  // pulsación larga en el centro = función propia del mando (p. ej. poner la mosca en el rumbo actual). Nunca calibra.
+  let x0 = null, acc = 0, lp = 0, rep = 0, repN = 0, lado = 0;
   const pt = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 1000; };
   const ring = g.querySelector('circle:nth-of-type(2)');
-  const largo = () => { lp = 0; x0 = null; if (ring) ring.setAttribute('stroke', '#6b7077'); if (navigator.vibrate) navigator.vibrate(60); (longFn || abrirCal)(); };
-  g.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; acc = 0; g.setPointerCapture(e.pointerId); g._px = pt(e);
-    if (ring) ring.setAttribute('stroke', '#3fa0ff'); clearTimeout(lp); lp = setTimeout(largo, 900); });
-  g.addEventListener('pointermove', e => { if (x0 == null) return; const d = (e.clientX - x0) / 6; x0 = e.clientX; acc += Math.abs(d); if (acc > 3) clearTimeout(lp); fn(d); });
-  g.addEventListener('pointerup', e => { clearTimeout(lp); if (ring) ring.setAttribute('stroke', '#6b7077');
-    if (x0 != null && acc < 2) { if (tapFn) tapFn(); else { const bb = g.getBBox(); const cx = bb.x + bb.width / 2; fn(g._px < cx ? -1 : 1); } } x0 = null; });
-  g.addEventListener('pointercancel', () => { clearTimeout(lp); x0 = null; if (ring) ring.setAttribute('stroke', '#6b7077'); });
+  const para = () => { clearTimeout(lp); clearTimeout(rep); lp = rep = 0; if (ring) ring.setAttribute('stroke', '#6b7077'); };
+  const largo = () => { lp = 0; x0 = null; if (ring) ring.setAttribute('stroke', '#6b7077'); if (navigator.vibrate) navigator.vibrate(60); longFn(); };
+  const repite = () => { repN++; fn(lado * (repN > 14 ? 5 : 1)); rep = setTimeout(repite, repN > 14 ? 160 : 110); };
+  g.addEventListener('pointerdown', e => { e.preventDefault(); x0 = e.clientX; acc = 0; repN = 0; g.setPointerCapture(e.pointerId); g._px = pt(e);
+    const bb = g.getBBox(), cx = bb.x + bb.width / 2, rel = (g._px - cx) / (bb.width / 2 || 1);
+    lado = Math.abs(rel) > 0.28 ? Math.sign(rel) : 0;
+    if (ring) ring.setAttribute('stroke', '#3fa0ff'); clearTimeout(lp); clearTimeout(rep);
+    if (!tapFn && lado) rep = setTimeout(repite, 450);
+    else if (longFn) lp = setTimeout(largo, 800); });
+  g.addEventListener('pointermove', e => { if (x0 == null) return; const d = (e.clientX - x0) / 6; x0 = e.clientX; acc += Math.abs(d); if (acc > 3) { clearTimeout(lp); clearTimeout(rep); } if (acc > 3) fn(d); });
+  g.addEventListener('pointerup', () => { const repetido = repN > 0; para();
+    if (x0 != null && acc < 2 && !repetido) { if (tapFn) tapFn(); else if (lado) fn(lado); } x0 = null; });
+  g.addEventListener('pointercancel', () => { para(); x0 = null; });
 }
+// funciones de la pulsación larga en el centro
+function syncHdg() { C.sel = Math.round(magHdg()) % 360; NV.hdgT = Date.now(); save(); toast('Mosca al rumbo actual · ' + pad3(C.sel) + '°'); }
+function syncCrs() { const N = navState();
+  if (C.navMode !== 'VOR' || !N || N.flag) { toast(C.navMode === 'GPS' ? 'En GPS el curso lo marca la ruta' : C.navMode === 'ADF' ? 'El ADF no tiene curso' : 'Sin estación VOR'); return; }
+  C.obs = Math.round(N.brgMag) % 360; save(); toast('Curso directo a ' + N.ident + ' · ' + pad3(C.obs) + '°'); }
 
 /* ---------- navegación ---------- */
 function magHdg() { return norm360(ah.S.hdg - C.varm); }
@@ -1749,11 +1762,11 @@ const AYUDA = () => `
 <li>El giróscopo se corrige con la derrota GPS (por encima de unos 20 kt), con la brújula o en manual (como un DG), según ⚙.</li></ul></details>
 <details data-h="1"><summary>Horizonte artificial</summary><ul>
 <li>Muestra alabeo (escala de arriba, con marcas de 10°, 20°, 30°, 45° y 60° y su cifra pequeña al lado) y cabeceo (líneas de 10° en 10°). El triángulo rojo fijo de arriba indica el alabeo sobre esa escala.</li>
-<li><b>Mando:</b> un toque abre la calibración; arrastrándolo subes o bajas el avioncito amarillo.</li>
+<li><b>Mando:</b> toques a un lado (o mantenerlo, o arrastrar) suben o bajan el avioncito amarillo; una pulsación larga en el centro lo vuelve a centrar. Para calibrar usa la tecla <b>CAL</b> o el menú.</li>
 <li>Usa giróscopo, acelerómetro y GPS para no "nivelarse" falsamente en los virajes.</li></ul></details>
 <details data-h="2"><summary>EFIS</summary><ul>
 <li><b>Solo en horizontal.</b> Horizonte en el centro, cinta de velocidad (GS) a la izquierda, altitud GPS y variómetro a la derecha, rumbo arriba, derrota (TRK) y bola abajo.</li>
-<li>Teclas bajo la pantalla: <b>CAL</b> (calibrar), <b>ALT</b> (ajustar la altitud a la del aeródromo o a un valor), <b>D/N</b> (día/noche) y <b>MENÚ</b> (ajustes).</li><li><b>Mando HDG</b>: mueve la mosca cian de la cinta de rumbo; mantenerlo pulsado abre la calibración.</li><li>Arriba a la izquierda, el <b>destino</b> (en verde) con su rumbo directo, la distancia y el tiempo. <b>Tócalo</b> para elegir otro destino por OACI, nombre o municipio. En la cinta, el <b>triángulo verde</b> marca ese rumbo directo (si queda fuera, una flecha verde en el borde indica hacia qué lado). Pon el rombo magenta sobre el triángulo verde y vas directo al destino.</li><li>El <b>rombo magenta</b> de la cinta es la <b>derrota GPS</b> (TRK): por dónde avanzas de verdad. Si está a la derecha del índice, el viento te desvía a la derecha; para seguir una derrota, gira hasta poner el rombo sobre el rumbo deseado.</li></ul></details>
+<li>Teclas bajo la pantalla: <b>CAL</b> (calibrar), <b>ALT</b> (ajustar la altitud a la del aeródromo o a un valor), <b>D/N</b> (día/noche) y <b>MENÚ</b> (ajustes).</li><li><b>Mando HDG</b>: un toque a la izquierda o a la derecha mueve la mosca cian 1°; manteniéndolo pulsado a un lado avanza sola, cada vez más rápido. Una <b>pulsación larga en el centro</b> pone la mosca en el rumbo actual.</li><li>Arriba a la izquierda, el <b>destino</b> (en verde) con su rumbo directo, la distancia y el tiempo. <b>Tócalo</b> para elegir otro destino por OACI, nombre o municipio. En la cinta, el <b>triángulo verde</b> marca ese rumbo directo (si queda fuera, una flecha verde en el borde indica hacia qué lado). Pon el rombo magenta sobre el triángulo verde y vas directo al destino.</li><li>El <b>rombo magenta</b> de la cinta es la <b>derrota GPS</b> (TRK): por dónde avanzas de verdad. Si está a la derecha del índice, el viento te desvía a la derecha; para seguir una derrota, gira hasta poner el rombo sobre el rumbo deseado.</li></ul></details>
 <details data-h="3"><summary>VOR · ADF · DME</summary>
 <p>Es un "todo en uno" que <b>no recibe radio</b>: calcula con el GPS dónde estás respecto a la estación o al aeródromo. La palabra magenta del centro indica el modo; <b>tócala</b> para cambiar GPS → VOR → ADF.</p>
 <ul>
@@ -2020,7 +2033,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '2026-12-03c';
+const APP_VER = '2026-12-03d';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

@@ -1,7 +1,7 @@
 /* EFIS · funcionamiento sin conexión. Todo se guarda al instalar y se sirve siempre desde el teléfono.
    Para publicar una versión nueva basta con cambiar VERSION: se descarga en segundo plano
    y se usa la próxima vez que se abra la app (nunca recarga en pleno vuelo). */
-const VERSION = 'efis-2026-12-03c';
+const VERSION = 'efis-2026-12-03d';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   // cache: 'reload' → baja siempre la versión nueva del servidor, nunca una copia vieja guardada por el navegador
