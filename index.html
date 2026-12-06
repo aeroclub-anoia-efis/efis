@@ -885,11 +885,11 @@ body[data-tema=noche] #mpMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180d
 #mMapa{--pf:max(calc(var(--mk)*150px),130px)}
 #mMapa .leaflet-top{top:calc(var(--mk)*58px + 20px)}
 .mpM{background:none;border:0}
-.erW{background:none;border:0;pointer-events:none}.er{position:absolute;left:0;top:0;white-space:nowrap;font:800 11px Arial,sans-serif;letter-spacing:.3px;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
+.erW{background:none;border:0;pointer-events:none}.er{position:absolute;left:0;top:0;white-space:nowrap;font:700 13.5px Roboto,'Segoe UI',Arial,sans-serif;letter-spacing:.4px;color:#111;text-shadow:-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px 1.5px 0 #fff,0 -2px 0 #fff,0 2px 0 #fff,-2px 0 0 #fff,2px 0 0 #fff,0 0 3px #fff;pointer-events:none}
 #mpMap.lej .er{display:none}
 .mpM svg{position:absolute;left:0;top:0}
 .mpL{position:absolute;left:26px;top:4px;white-space:nowrap;font:800 12px Arial,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
-.mpL.ad{color:#831843}.mpL.vr{left:16px;top:1px;font-size:10.5px;color:#111;font-weight:700}#mpMap.lej .mpL.vr{display:none}.mpL.ra{color:#1e3a8a;font-weight:700;font-size:11px}
+.mpL.ad{color:#831843}.vrN{position:absolute;left:50%;top:21px;transform:translateX(-50%);white-space:nowrap;font:700 13px Roboto,'Segoe UI',Arial,sans-serif;color:#111;text-shadow:-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px 1.5px 0 #fff,0 -2px 0 #fff,0 2px 0 #fff,-2px 0 0 #fff,2px 0 0 #fff,0 0 3px #fff;pointer-events:none}#mpMap.lej .vrN{display:none}.mpL.ra{color:#1e3a8a;font-weight:700;font-size:11px}
 #mpMap.lej .mpL.ra{display:none}
 .mpAv{width:52px;height:52px;position:relative;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .mpAv .vec,.mpAv .ic{position:absolute;inset:0;transition:transform .25s linear}.mpAv .vec{overflow:visible}.mpAv .ic img{display:block;width:100%;height:100%}
@@ -3585,8 +3585,8 @@ function vrpPinta() {
   if (!MP.map || !VRP.l) return;
   if (VRP.cap) MP.map.removeLayer(VRP.cap);
   VRP.cap = L.layerGroup();
-  VRP.l.forEach(v => L.marker([v.lat, v.lon], {icon: L.divIcon({className: 'mpM', iconSize: [18, 18], iconAnchor: [9, 10],
-      html: `<svg width="18" height="18" viewBox="-9 -10 18 18"><path d="M0,-8 L7.5,6 L-7.5,6 Z" fill="${v.ob ? '#111' : '#fff'}" stroke="#111" stroke-width="1.6"/></svg><span class="mpL vr">${v.n}</span>`})})
+  VRP.l.forEach(v => L.marker([v.lat, v.lon], {icon: L.divIcon({className: 'mpM', iconSize: [22, 22], iconAnchor: [11, 11],
+      html: `<svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.2" fill="rgba(255,255,255,.55)" stroke="#1b1b8f" stroke-width="1.7" stroke-dasharray="4.2 2.6"/><path d="M0,-5.6 L5.4,4 L-5.4,4 Z" fill="${v.ob ? '#1b1b8f' : '#fff'}" stroke="#1b1b8f" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="vrN">${v.n}</span>`})})
     .on('click', ev => { L.DomEvent.stop(ev); mapaVRP(v); }).addTo(VRP.cap));
   if (C.mp.vrp !== false) VRP.cap.addTo(MP.map);
 }
@@ -3600,7 +3600,7 @@ function vrpDeAD(a) {
   if (!VRP.l || !VRP.l.length) return '';
   const l = VRP.l.filter(v => v.ad === a[0]).map(v => ({v, d: distBrg(a[2], a[3], v.lat, v.lon)})).sort((x, y) => x.v.n.localeCompare(y.v.n));
   if (!l.length) return '';
-  return `<h3>Puntos de notificación</h3><div class="vrps">${l.map(x => `<button data-vrp="${x.v.lat},${x.v.lon}"><i><svg width="14" height="14" viewBox="-9 -10 18 18"><path d="M0,-8 L7.5,6 L-7.5,6 Z" fill="${x.v.ob ? '#111' : '#fff'}" stroke="#fff" stroke-width="1.8"/></svg></i><b>${x.v.n}</b><span>${pad3(x.d[1] - C.varm)}° · ${mpNm(x.d[0])} del campo</span></button>`).join('')}</div>`;
+  return `<h3>Puntos de notificación</h3><div class="vrps">${l.map(x => `<button data-vrp="${x.v.lat},${x.v.lon}"><i><svg width="20" height="20" viewBox="-11 -11 22 22"><circle r="9.2" fill="#fff" stroke="#1b1b8f" stroke-width="1.7" stroke-dasharray="4.2 2.6"/><path d="M0,-5.6 L5.4,4 L-5.4,4 Z" fill="${x.v.ob ? '#1b1b8f' : '#fff'}" stroke="#1b1b8f" stroke-width="1.2"/></svg></i><b>${x.v.n}</b><span>${pad3(x.d[1] - C.varm)}° · ${mpNm(x.d[0])} del campo</span></button>`).join('')}</div>`;
 }
 function vrpCargarArchivo() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.geojson,.json,application/geo+json,application/json';
@@ -3616,9 +3616,10 @@ async function vrpQuitarArchivo() { try { const c = await caches.open(MP_CACHE);
 /* ---------- rótulos a lo largo del borde (clase y límites), como en las cartas ---------- */
 const ESP_ROT_T = new Set([1, 2, 3, 4, 6, 7, 8, 9, 13, 26]);
 function espRotTexto(e) {
-  const lim = `${e.lo[2]} – ${e.hi[2]}`.replace(/ ft/g, '').replace('SFC', 'SFC');
-  if (e.t === 1 || e.t === 2 || e.t === 3 || e.t === 8 || e.t === 9) return `${e.n.split(/[\s:]/)[0]} · ${lim}`;
-  return `${e.cl < 7 ? ESP_CL[e.cl] + ' · ' : ''}${lim}`;
+  const f = s => s.replace(/ ft AGL/, ' AGL').replace(/ ft/, '').replace('SFC', 'GND').replace(/^FL0*(\d+)/, 'FL $1');
+  const lim = `${f(e.lo[2])} - ${f(e.hi[2])}`;
+  if (e.t === 1 || e.t === 2 || e.t === 3 || e.t === 8 || e.t === 9) return `${e.n.split(/[\s:]/)[0]} • ${lim}`;
+  return `${e.cl < 7 ? ESP_CL[e.cl] + ' • ' : ''}${lim}`;
 }
 function espRotulos() {
   if (!MP.map || !ESP.l) return;
@@ -3629,7 +3630,7 @@ function espRotulos() {
   // primero los más importantes (CTR, ATZ, R, P, D) y luego TMA/CTA
   [...ESP.l].sort((x, y) => (x.t === 7 || x.t === 26 ? 1 : 0) - (y.t === 7 || y.t === 26 ? 1 : 0)).forEach(e => {
     if (!ESP_ROT_T.has(e.t) || e.bb[1] < b.getWest() || e.bb[0] > b.getEast() || e.bb[3] < b.getSouth() || e.bb[2] > b.getNorth()) return;
-    const txt = espRotTexto(e), need = txt.length * 6.6 + 20, P = e.xs.map((x, i) => MP.map.project([e.ys[i], x], z));
+    const txt = espRotTexto(e), need = txt.length * 9 + 24, P = e.xs.map((x, i) => MP.map.project([e.ys[i], x], z));
     // un trozo de borde casi recto donde quepa el texto (vale también para los arcos de los CTR grandes)
     let best = null, bd = 1e9;
     for (let i = 0; i < P.length - 1; i++) {
@@ -3641,13 +3642,13 @@ function espRotulos() {
     }
     if (!best || bd > 9) return;
     const [p1, p2, bl] = best, mid = p1.add(p2).divideBy(2), d = p2.subtract(p1), n = L.point(-d.y, d.x).divideBy(bl);
-    let q = mid.add(n.multiplyBy(12)); const ll = MP.map.unproject(q, z);
-    if (!espDentro(e, ll.lng, ll.lat)) q = mid.subtract(n.multiplyBy(12));
+    let q = mid.add(n.multiplyBy(16)); const ll = MP.map.unproject(q, z);
+    if (!espDentro(e, ll.lng, ll.lat)) q = mid.subtract(n.multiplyBy(16));
     // que no se monten unos rótulos sobre otros
-    const ux = Math.abs(d.x / bl), uy = Math.abs(d.y / bl), hw = (need - 20) / 2 * ux + 7 * uy, hh = (need - 20) / 2 * uy + 7 * ux, caja = [q.x - hw, q.y - hh, q.x + hw, q.y + hh];
+    const ux = Math.abs(d.x / bl), uy = Math.abs(d.y / bl), hw = (need - 24) / 2 * ux + 10 * uy, hh = (need - 24) / 2 * uy + 10 * ux, caja = [q.x - hw, q.y - hh, q.x + hw, q.y + hh];
     if (ocup.some(o => caja[0] < o[2] && caja[2] > o[0] && caja[1] < o[3] && caja[3] > o[1])) return; ocup.push(caja);
     const a0 = Math.atan2(d.y, d.x) * R2D, col = (espEstilo(e.t).color);
-    const mk = L.marker(MP.map.unproject(q, z), {interactive: false, keyboard: false, icon: L.divIcon({className: 'erW', iconSize: [0, 0], html: `<span class="er" style="color:${col}">${txt}</span>`})});
+    const mk = L.marker(MP.map.unproject(q, z), {interactive: false, keyboard: false, icon: L.divIcon({className: 'erW', iconSize: [0, 0], html: `<span class="er">${txt}</span>`})});
     mk.addTo(ESP.rot); ESP.rotL.push([mk, a0]);
   });
   ESP.rot.addTo(MP.map); ESP.rotB = null; espRotGira(true);
@@ -3687,7 +3688,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '1.3.1';
+const APP_VER = '1.4';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
