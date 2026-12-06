@@ -966,9 +966,9 @@ body[data-tema=noche] #mpMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180d
 .mpCaj .lista button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 10px;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:#1e293b;color:#e2e8f0;font:600 14px system-ui;cursor:pointer}
 .mpCaj .lista button b{color:#f9a8d4;font:900 15px ui-monospace,monospace}.mpCaj .lista button small{grid-column:2;opacity:.6;font-size:12px}
 .mpCaj .lista button i{grid-row:1/3;grid-column:3;font:900 12px system-ui;font-style:normal;background:linear-gradient(#d946ef,#a21caf);color:#fff;border-radius:8px;padding:8px 10px}
-#mMapa.oculto .mpBar,#mMapa.oculto .mpKeys,#mMapa.oculto .brand{display:none}
+#mMapa.oculto .mpKeys,#mMapa.oculto .brand{display:none}
 #mMapa.oculto .mpScr{top:calc(var(--mk)*14px);bottom:calc(var(--mk)*14px)}
-#mMapa.oculto .leaflet-top{top:6px}#mMapa.oculto .mpOri{top:8px}#mMapa.oculto .mpOriT{top:18px}#mMapa.oculto .mpCen{top:10px}
+
 .mpCaj .esps{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
 .mpCaj .esps div{display:grid;grid-template-columns:10px 1fr;gap:0 10px;align-items:center;background:#1e293b;border-radius:10px;padding:7px 10px}
 .mpCaj .esps i{grid-row:1/3;width:10px;height:100%;min-height:30px;border-radius:4px}.mpCaj .esps b{font-size:14px}.mpCaj .esps span{font-size:12px;opacity:.75}.mpCaj .esps em .ant{vertical-align:-2px;margin-right:5px}.mpCaj .esps em{grid-column:2;font-style:normal;font:800 13px ui-monospace,monospace;color:#4ade80;margin-top:2px}
@@ -2276,7 +2276,7 @@ function onMotion(e) {
     }
   }
   if (calib.on) { calib.n++; calib.g = calib.g.map((v, k) => v + g[k]); calib.a = calib.a.map((v, k) => v + acc[k]); }
-  ah.step(g, acc, dt); F.sensT = Date.now(); vertical(acc, dt);
+  ah.step(g, acc, dt); F.sensT = Date.now();
   // tras girar la pantalla, en cuanto el móvil esté quieto en tierra se afina "arriba" con la gravedad
   if (DG.afinar && (ah.S.stillT || 0) > 2 && F.gs < 3) {
     const v3 = AH.v3, up = v3.unit(v3.scale(acc, ah.S.accSign)); let fw = ah.S.fwd;
@@ -2357,14 +2357,33 @@ function onGps(pos) {
   F.lat = c.latitude; F.lon = c.longitude; F.acc = c.accuracy; F.gpsT = t;
   const malo = !(c.accuracy < 30);
   F.gs = isFinite(gs) && !malo ? gs : 0; if (isFinite(trk) && !malo && F.gs > 2) F.trk = trk;
-  if (c.altitude != null) { F.altG = c.altitude + (C.altOff || 0); altHist.push([t, F.altG]); if (!VF.ok) F.alt = F.altG; }
-  while (altHist.length && t - altHist[0][0] > 6000) altHist.shift();
-  if (altHist.length > 2) { // pendiente por mínimos cuadrados
-    const n = altHist.length, mx = altHist.reduce((s, p) => s + p[0], 0) / n, my = altHist.reduce((s, p) => s + p[1], 0) / n;
-    let sxy = 0, sxx = 0; altHist.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; });
-    F.vsG = sxx > 0 ? sxy / sxx * 1000 : 0; if (!VF.ok) F.vs = F.vsG;
-  }
+  altitudGps(c, t, malo);
   ah.gps(F.gs, F.trk, t);
+}
+/* Altitud y variómetro SOLO con el GPS (como hace Enroute): nada de acelerómetros, que con el móvil
+   parado daban valores locos. Se descartan las lecturas malas o con saltos, se calcula la subida/bajada
+   con varios segundos de datos y se suaviza: tarda un poco más en responder, pero no se vuelve loco. */
+function altitudGps(c, t, malo) {
+  if (c.altitude == null || !isFinite(c.altitude) || malo) return;
+  if (c.altitudeAccuracy != null && c.altitudeAccuracy > 35) return;         // altitud poco fiable: se ignora
+  const alt = c.altitude + (C.altOff || 0);
+  if (altHist.length >= 3) { // salto imposible respecto a las últimas lecturas: se ignora (pico del GPS)
+    const u = altHist.slice(-5).map(p => p[1]).sort((x, y) => x - y), med = u[Math.floor(u.length / 2)], dt = (t - altHist[altHist.length - 1][0]) / 1000;
+    if (Math.abs(alt - med) > 30 + 15 * Math.max(1, dt)) { F.altSalto = (F.altSalto || 0) + 1; if (F.altSalto < 4) return; altHist.length = 0; } // 4 seguidas: era un cambio de verdad
+  }
+  F.altSalto = 0; F.altG = alt; altHist.push([t, alt]);
+  const quieto = !(F.gs > 2.5), ventana = quieto ? 12000 : 8000;
+  while (altHist.length && t - altHist[0][0] > ventana) altHist.shift();
+  // altitud mostrada: suavizada (sin saltos de un metro a otro)
+  F.alt = !isFinite(F.altS) || Math.abs(alt - F.altS) > 150 ? alt : F.altS + (alt - F.altS) * (quieto ? .25 : .5); F.altS = F.alt;
+  if (altHist.length < 4 || t - altHist[0][0] < 3000) { F.vs = 0; return; } // hasta tener unos segundos de datos, variómetro a cero
+  const n = altHist.length, mx = altHist.reduce((s, p) => s + p[0], 0) / n, my = altHist.reduce((s, p) => s + p[1], 0) / n;
+  let sxy = 0, sxx = 0; altHist.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; });
+  let v = sxx > 0 ? sxy / sxx * 1000 : 0;
+  v = Math.max(-25, Math.min(25, v));                                           // ±5000 ft/min como máximo
+  if (quieto && Math.abs(v) < .8) v = 0; else if (Math.abs(v) < .2) v = 0;     // parado: el ruido del GPS no es subir ni bajar
+  F.vsG = v; F.vs = (F.vs || 0) + (v - (F.vs || 0)) * .4;                        // suavizado: unos 2-3 s
+  if (Math.abs(F.vs) < .05) F.vs = 0;
 }
 async function pedirPermisos() {
   try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
@@ -3231,7 +3250,7 @@ function mapaMenu(sub) {
     <h3>Mi aeronave</h3><div class="iconos">${Object.keys(MP_ICON).map(k => `<div class="icn ${k === C.mp.icon ? 'on' : ''}" data-k="${k}">${mpSvg(k, 46)}${MP_ICON[k].n}</div>`).join('')}</div>
     ${MP_ICON[C.mp.icon].pl ? `<div class="pl">Planeo para el NRST: <button data-p="-1">−</button><b>1:${mpPl()}</b><button data-p="1">+</button><small>(por defecto 1:${MP_ICON[C.mp.icon].pl})</small></div>` : ''}
     <h3>Más</h3><div class="sub"><button data-s="capas"><b>◈</b> Capas del mapa<i>›</i></button><button data-s="mapas"><b>⤓</b> Mapas sin conexión<i>›</i></button><button data-s="tracks"><b>〰</b> Tracks guardados <small>${mpTrks().length || ''}</small><i>›</i></button></div>
-    <h3>Pantalla</h3><div class="opc"><button data-v="ocultar" class="${C.mp.ocul ? 'on' : ''}">${C.mp.ocul ? '✓ ' : ''}Ocultar datos y teclas solos</button><button data-v="vista">Cambiar vista (VISTA)</button><button data-v="efis">Ajustes del EFIS</button></div>`; }
+    <h3>Pantalla</h3><div class="opc"><button data-v="ocultar" class="${C.mp.ocul ? 'on' : ''}">${C.mp.ocul ? '✓ ' : ''}Ocultar teclas y menús solos</button><button data-v="vista">Cambiar vista (VISTA)</button><button data-v="efis">Ajustes del EFIS</button></div>`; }
   cajon(h);
   const c = $('mpCaj'); c.scrollTop = 0;
   c.querySelectorAll('[data-s]').forEach(b => b.onclick = ev => { ev.stopPropagation(); b.dataset.s === 'capas' ? mapaCapas(true) : mapaMenu(b.dataset.s); });
@@ -3241,7 +3260,7 @@ function mapaMenu(sub) {
   c.querySelectorAll('[data-e]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ({cargar: espCargarArchivo, quitar: espQuitarArchivo, vcargar: vrpCargarArchivo, vquitar: vrpQuitarArchivo})[b.dataset.e](); });
   c.querySelectorAll('[data-d]').forEach(b => b.onclick = ev => { ev.stopPropagation(); b.dataset.d === 'borrar' ? mapaBorrar() : mapaDescargar(b.dataset.d); });
   c.querySelectorAll('[data-v]').forEach(b => b.onclick = ev => { ev.stopPropagation();
-    if (b.dataset.v === 'ocultar') { C.mp.ocul = !C.mp.ocul; save(); toast(C.mp.ocul ? 'Los datos y las teclas se esconden a los pocos segundos: toca el mapa para verlos' : 'Datos y teclas siempre a la vista'); mapaMenu(); mapaActividad(); return; }
+    if (b.dataset.v === 'ocultar') { C.mp.ocul = !C.mp.ocul; save(); toast(C.mp.ocul ? 'Las teclas y menús se esconden a los pocos segundos (los datos de vuelo se quedan): toca el mapa para verlos' : 'Teclas siempre a la vista'); mapaMenu(); mapaActividad(); return; }
     cierraCaj(); b.dataset.v === 'vista' ? vistaTecla() : abrirPanel(); });
   c.querySelectorAll('[data-tk]').forEach(b => b.onclick = ev => { ev.stopPropagation(); mapaTrackAcc(b.dataset.tk, +b.dataset.i); });
   if (sub === 'dest') { const q = $('mpQ'), lista = () => { const r = buscarAD(q.value);
@@ -3668,7 +3687,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '1.2';
+const APP_VER = '1.3';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
