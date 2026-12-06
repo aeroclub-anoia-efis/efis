@@ -1,10 +1,10 @@
 /* EFIS · funcionamiento sin conexión. Todo se guarda al instalar y se sirve siempre desde el teléfono.
    Para publicar una versión nueva basta con cambiar VERSION: se descarga en segundo plano
    y se usa la próxima vez que se abra la app (nunca recarga en pleno vuelo). */
-const VERSION = 'efis-2026-12-06d';
+const VERSION = 'efis-1.2';
 const MAPAS = 'efis-mapas-v1'; // mapas descargados: no se borran al actualizar la app
 const HOST_MAPA = ['www.ign.es', 's3.amazonaws.com'];
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './espacios.json'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './espacios.json', './vrp.json'];
 self.addEventListener('install', e => {
   // cache: 'reload' → baja siempre la versión nueva del servidor, nunca una copia vieja guardada por el navegador
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
