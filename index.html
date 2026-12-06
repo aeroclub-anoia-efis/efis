@@ -964,6 +964,9 @@ body[data-tema=noche] #mpMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180d
 #mMapa.oculto .mpBar,#mMapa.oculto .mpKeys,#mMapa.oculto .brand{display:none}
 #mMapa.oculto .mpScr{top:calc(var(--mk)*14px);bottom:calc(var(--mk)*14px)}
 #mMapa.oculto .leaflet-top{top:6px}#mMapa.oculto .mpOri{top:8px}#mMapa.oculto .mpOriT{top:18px}#mMapa.oculto .mpCen{top:10px}
+.mpCaj .esps{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.mpCaj .esps div{display:grid;grid-template-columns:10px 1fr;gap:0 10px;align-items:center;background:#1e293b;border-radius:10px;padding:7px 10px}
+.mpCaj .esps i{grid-row:1/3;width:10px;height:100%;min-height:30px;border-radius:4px}.mpCaj .esps b{font-size:14px}.mpCaj .esps span{font-size:12px;opacity:.75}.mpCaj .esps em{grid-column:2;font-style:normal;font:800 13px ui-monospace,monospace;color:#4ade80;margin-top:2px}
 .mpCaj .sec{font:800 15px system-ui;border:0;border-radius:14px;padding:13px 16px;background:#1e293b;color:#e2e8f0;cursor:pointer}
 .mpCaj .nr{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid #1e293b}
 .mpCaj .nr .i{font:900 17px ui-monospace,monospace;color:#f9a8d4}.mpCaj .nr .n{font-size:12px;opacity:.75}
@@ -2644,7 +2647,8 @@ const AYUDA = () => `
 <li>La <b>flecha de Norte</b> del mapa es una tecla: norte arriba ⇄ rumbo arriba (letrero azul RUMBO↑). Con dos dedos puedes girar el mapa; un toque a la flecha lo vuelve a poner con el norte arriba.</li>
 <li><b>TRACK</b> graba el recorrido; <b>NRST</b>: los aeródromos más cercanos, con el alcance en planeo y DIRECT TO. El destino se elige o se borra en MENU GPS → Destino.</li>
 <li><b>MENU GPS</b>: destino, icono de tu aeronave (y su planeo), capas, <b>mapas sin conexión</b> (descárgalos en casa con wifi) y tracks guardados. <b>CAPAS</b>: topográfico, IGN base u ortofoto. Todo se queda guardado aunque cierres la app.</li>
-<li>Sin descargar, el mapa solo se ve donde hay cobertura de datos. Espacios aéreos y tráfico llegarán en próximas versiones.</li></ul></details>
+<li><b>Espacios aéreos</b> (openAIP): en el mapa, en el perfil (bloques de color con sus límites) y al tocar un punto. Se quitan en CAPAS. Cambian cada 28 días: baja «ES · Airspace · GeoJSON» de openaip.net/data/exports y cárgalo en MENU GPS → Mapas sin conexión. Son datos de ayuda, no oficiales: la referencia es el AIP de ENAIRE y los NOTAM.</li>
+<li>Sin descargar, el mapa solo se ve donde hay cobertura de datos.</li></ul></details>
 <details data-h="al"><summary>Alarmas</summary><ul>
 <li>Por defecto solo <b>suena</b> el alabeo de más de 60°, y solo en vuelo. El resto de avisos se ven en la franja de color.</li>
 <li>Se ajustan en ⚙ → Alarmas. 🔔 silencia el sonido.</li></ul></details>
@@ -2975,7 +2979,7 @@ function mapaInit() {
   mapaOri(C.mp.trk, true); mapaPerfOn(C.mp.perf, true); mapaRecUI();
   if (!MP.follow) { $('mpCen').hidden = false; MP.follow = false; }
   if (C.mp.ver) { const t = mpTrks().find(x => x.t0 === C.mp.ver); if (t) MP.verL.setLatLngs(t.p.map(p => [p[0], p[1]])); }
-  m.on('moveend zoomend rotate', mpVistaGuarda); mapaActividad();
+  m.on('moveend zoomend rotate', mpVistaGuarda); mapaActividad(); espCarga();
 }
 function RA0Todas() { try { return typeof raTodas === 'function' ? raTodas() : RA0; } catch (e) { return RA0; } }
 function mapaBase() {
@@ -3091,7 +3095,7 @@ function rumboHtml(lat, lon) { if (!isFinite(F.lat)) return '<p class="mpSin">Si
 const BOT = `<div class="acc"><button class="goto" data-a="goto">GO TO ➜</button><button class="sec" data-a="centrar">Centrar</button></div>`;
 function mapaAD(a) { MP.sel = {tipo: 'AD', id: a[0], nombre: a[1], lat: a[2], lon: a[3]};
   cajon(`<div class="cab"><div class="ico" style="background:#831843">✈</div><div><h2>${a[0]} · ${a[1]}</h2><p>${a[10] || ''}${a[11] ? ', ' + a[11] : ''} · ${a[9] === 'small_airport' ? 'aeródromo' : 'aeropuerto'}</p></div><button class="x" data-a="cerrar">✕</button></div>
-  ${rumboHtml(a[2], a[3])}<dl class="tabla"><dt>Elevación</dt><dd>${a[4]} m · ${Math.round(a[4] * 3.281)} ft</dd><dt>Pista</dt><dd>${a[6] || '—'} · ${a[5] || '—'} m · ${(a[7] || '').toLowerCase()}</dd><dt>Frecuencia</dt><dd>${a[8] || '—'} MHz</dd><dt>Coordenadas</dt><dd>${dms(a[2], 'N', 'S')} · ${dms(a[3], 'E', 'W')}</dd></dl>${BOT}`); }
+  ${rumboHtml(a[2], a[3])}<dl class="tabla"><dt>Elevación</dt><dd>${a[4]} m · ${Math.round(a[4] * 3.281)} ft</dd><dt>Pista</dt><dd>${a[6] || '—'} · ${a[5] || '—'} m · ${(a[7] || '').toLowerCase()}</dd><dt>Frecuencia</dt><dd>${a[8] || '—'} MHz</dd><dt>Coordenadas</dt><dd>${dms(a[2], 'N', 'S')} · ${dms(a[3], 'E', 'W')}</dd></dl>${espHtml(a[2], a[3])}${BOT}`); }
 function mapaRA(r) { MP.sel = {tipo: 'RA', id: r[1], nombre: r[2], lat: r[3], lon: r[4]};
   cajon(`<div class="cab"><div class="ico" style="background:#1e3a8a">⬡</div><div><h2>${r[1]} · ${r[2]}</h2><p>${r[0]} · ${r[5]} ${r[0] === 'NDB' ? 'kHz' : 'MHz'}</p></div><button class="x" data-a="cerrar">✕</button></div>
   ${rumboHtml(r[3], r[4])}<dl class="tabla"><dt>Coordenadas</dt><dd>${dms(r[3], 'N', 'S')} · ${dms(r[4], 'E', 'W')}</dd><dt>Fuente</dt><dd>AIP España · ${typeof RA_AIRAC !== 'undefined' ? RA_AIRAC : ''}</dd></dl>${BOT}`); }
@@ -3100,7 +3104,7 @@ function mapaPunto(ll) { if (MP.mk) MP.map.removeLayer(MP.mk);
   const c = AD.map(a => [a, distBrg(ll.lat, ll.lng, a[2], a[3])[0]]).sort((x, y) => x[1] - y[1])[0], el = mapaCota(ll.lat, ll.lng);
   MP.sel = {tipo: 'PT', id: 'PUNTO', nombre: 'Punto seleccionado', lat: ll.lat, lon: ll.lng};
   cajon(`<div class="cab"><div class="ico" style="background:#9f1239">⌖</div><div><h2>Punto seleccionado</h2><p>${dms(ll.lat, 'N', 'S')} · ${dms(ll.lng, 'E', 'W')}</p></div><button class="x" data-a="cerrar">✕</button></div>
-  ${rumboHtml(ll.lat, ll.lng)}<dl class="tabla"><dt>Aeródromo más cercano</dt><dd>${c[0][0]} ${c[0][1]} · ${mpNm(c[1])}</dd><dt>Elevación del terreno</dt><dd>${el != null ? Math.round(el) + ' m · ' + Math.round(el * 3.281).toLocaleString('es-ES') + ' ft' : 'sin datos (descarga el relieve en MENU)'}</dd></dl>${BOT}`); }
+  ${rumboHtml(ll.lat, ll.lng)}<dl class="tabla"><dt>Aeródromo más cercano</dt><dd>${c[0][0]} ${c[0][1]} · ${mpNm(c[1])}</dd><dt>Elevación del terreno</dt><dd>${el != null ? Math.round(el) + ' m · ' + Math.round(el * 3.281).toLocaleString('es-ES') + ' ft' : 'sin datos (descarga el relieve en MENU)'}</dd></dl>${espHtml(ll.lat, ll.lng)}${BOT}`); }
 function mapaIrA(s) { if (!s) return;
   if (s.tipo === 'AD') { C.dest = s.id; C.destPt = null; } else { C.dest = 'pt'; C.destPt = {id: s.tipo === 'PT' ? 'PUNTO' : s.id, name: s.nombre, lat: s.lat, lon: s.lon}; }
   C.route = null; save(); cierraCaj(); mapaGoto(); mapaBarra(); mapaPerfil(true); toast('GO TO ' + (s.tipo === 'PT' ? 'punto seleccionado' : s.id)); }
@@ -3127,11 +3131,11 @@ function mapaCapas(desdeMenu) {
   MP.capasM = !!desdeMenu;
   cajon(`${MP.capasM ? '<button class="atras" data-s="">‹ Menú GPS</button>' : ''}<div class="cab"><div class="ico" style="background:#1d4ed8">◈</div><div><h2>Capas</h2><p>Mapa de fondo y elementos</p></div><button class="x" data-a="cerrar">✕</button></div>
   <div class="opc">${Object.entries(MP_BASES).map(([k, b]) => `<button data-b="${k}" class="${C.mp.base === k ? 'on' : ''}">${b.n}</button>`).join('')}</div>
-  <div class="opc"><button data-t="ad" class="${C.mp.ad ? 'on' : ''}">Aeródromos</button><button data-t="ra" class="${C.mp.ra ? 'on' : ''}">Radioayudas</button><button data-t="ver" class="${MP.verL && MP.verL.getLatLngs().length ? 'on' : ''}">Track antiguo (naranja)</button><button disabled>Espacios aéreos · próximamente</button><button disabled>Tráfico SafeSky · próximamente</button></div>`);
+  <div class="opc"><button data-t="ad" class="${C.mp.ad ? 'on' : ''}">Aeródromos</button><button data-t="ra" class="${C.mp.ra ? 'on' : ''}">Radioayudas</button><button data-t="ver" class="${MP.verL && MP.verL.getLatLngs().length ? 'on' : ''}">Track antiguo (naranja)</button><button data-t="esp" class="${C.mp.esp !== false ? 'on' : ''}">Espacios aéreos</button><button disabled>Tráfico SafeSky · próximamente</button></div>`);
   const c = $('mpCaj');
   c.querySelectorAll('[data-s]').forEach(b => b.onclick = ev => { ev.stopPropagation(); mapaMenu(); });
   c.querySelectorAll('[data-b]').forEach(b => b.onclick = ev => { ev.stopPropagation(); C.mp.base = b.dataset.b; save(); mapaBase(); mapaCapas(MP.capasM); });
-  c.querySelectorAll('[data-t]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.t; if (k === 'ver') { MP.verL.setLatLngs([]); C.mp.ver = null; save(); mapaCapas(MP.capasM); return; } C.mp[k] = !C.mp[k]; save(); const g = MP[k]; C.mp[k] ? g.addTo(MP.map) : MP.map.removeLayer(g); mapaCapas(MP.capasM); });
+  c.querySelectorAll('[data-t]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.t; if (k === 'esp') { C.mp.esp = C.mp.esp === false; save(); if (ESP.cap) C.mp.esp ? ESP.cap.addTo(MP.map) : MP.map.removeLayer(ESP.cap); mapaPerfil(true); mapaCapas(MP.capasM); return; } if (k === 'ver') { MP.verL.setLatLngs([]); C.mp.ver = null; save(); mapaCapas(MP.capasM); return; } C.mp[k] = !C.mp[k]; save(); const g = MP[k]; C.mp[k] ? g.addTo(MP.map) : MP.map.removeLayer(g); mapaCapas(MP.capasM); });
 }
 function mapaMenu(sub) {
   MP.sub = sub || '';
@@ -3139,7 +3143,9 @@ function mapaMenu(sub) {
   let h;
   if (sub === 'mapas') h = atras + cab('⤓', '#1d4ed8', 'Mapas sin conexión', 'Descárgalos en casa, con wifi') +
     `<div id="mpDlE">${Object.entries(MP_ZONAS).map(([k, z]) => `<div class="dl"><span>${z.n}<small>≈ ${z.mb} MB · ${mpCuenta(z)} teselas</small></span><button data-d="${k}">Descargar</button></div>`).join('')}
-     <div class="dl"><span>Borrar mapas guardados<small id="mpUso"></small></span><button data-d="borrar" class="rj">Borrar</button></div></div>`;
+     <div class="dl"><span>Borrar mapas guardados<small id="mpUso"></small></span><button data-d="borrar" class="rj">Borrar</button></div></div>
+     <h3>Espacios aéreos (openAIP)</h3><div class="dl"><span>${ESP.l && ESP.l.length ? `${ESP.l.length} zonas · ${ESP.fecha.split('-').reverse().join('/')}` : 'Sin datos'}<small>${ESP.origen}. Cambian cada 28 días (AIRAC): baja «ES · Airspace · GeoJSON» de openaip.net/data/exports y cárgalo aquí.</small></span>
+       <button data-e="cargar">Cargar archivo</button>${ESP.origen === 'cargado por ti' ? '<button data-e="quitar" class="rj">Quitar</button>' : ''}</div>`;
   else if (sub === 'tracks') h = atras + cab('〰', '#1d4ed8', 'Tracks guardados', 'Ver en el mapa, descargar en GPX o borrar') + `<div id="mpTrks">${mapaTracksHtml()}</div>`;
   else if (sub === 'dest') h = atras + cab('➜', '#86198f', 'Elegir destino', 'Busca por OACI, nombre, municipio o provincia') +
     `<div class="busca"><input id="mpQ" placeholder="Ej.: LEIG, Igualada, Lleida…" autocomplete="off"></div><div id="mpQr" class="lista"></div>`;
@@ -3157,6 +3163,7 @@ function mapaMenu(sub) {
   c.querySelectorAll('[data-q]').forEach(b => b.onclick = ev => { ev.stopPropagation(); mapaQuitaDest(); toast('Destino borrado'); mapaMenu(); });
   c.querySelectorAll('[data-k]').forEach(b => b.onclick = ev => { ev.stopPropagation(); C.mp.icon = b.dataset.k; save(); mapaIcono(); mapaPerfil(true); mapaMenu(); });
   c.querySelectorAll('[data-p]').forEach(b => b.onclick = ev => { ev.stopPropagation(); C.mp.pl[C.mp.icon] = Math.max(1, Math.min(40, mpPl() + +b.dataset.p)); save(); mapaMenu(); });
+  c.querySelectorAll('[data-e]').forEach(b => b.onclick = ev => { ev.stopPropagation(); b.dataset.e === 'cargar' ? espCargarArchivo() : espQuitarArchivo(); });
   c.querySelectorAll('[data-d]').forEach(b => b.onclick = ev => { ev.stopPropagation(); b.dataset.d === 'borrar' ? mapaBorrar() : mapaDescargar(b.dataset.d); });
   c.querySelectorAll('[data-v]').forEach(b => b.onclick = ev => { ev.stopPropagation();
     if (b.dataset.v === 'ocultar') { C.mp.ocul = !C.mp.ocul; save(); toast(C.mp.ocul ? 'Los datos y las teclas se esconden a los pocos segundos: toca el mapa para verlos' : 'Datos y teclas siempre a la vista'); mapaMenu(); mapaActividad(); return; }
@@ -3252,7 +3259,7 @@ function mapaPerfil(forzar) {
   if (choque) { c.strokeStyle = '#ef4444'; c.lineWidth = 2.5; const x = X(choque.d), y = Y(choque.h); c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke(); }
   if (D) { c.strokeStyle = '#e879f9'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(dist), mt); c.lineTo(X(dist), H - mb); c.stroke(); c.fillStyle = '#f0abfc'; c.font = '800 11px system-ui'; c.fillText(D.ad[0], X(dist) + 4, mt + 11); }
   // el avión, pequeñito, con su actitud de subida/bajada
-  const im = mpImg(); if (im && im.complete && im.naturalWidth) { const hh = 15, ww = hh * im.naturalWidth / im.naturalHeight * (im.naturalWidth > im.naturalHeight ? 1.25 : 1), h2 = ww * im.naturalHeight / im.naturalWidth;
+  const im = mpImg(); if (im && im.complete && im.naturalWidth) { const hh = 10, ww = hh * im.naturalWidth / im.naturalHeight * (im.naturalWidth > im.naturalHeight ? 1.25 : 1), h2 = ww * im.naturalHeight / im.naturalWidth;
     c.save(); c.translate(X(0) + ww / 2, Y(altA)); if (!/parapente|globo/.test(C.mp.icon)) c.rotate(-Math.atan(pend * 3)); c.drawImage(im, -ww / 2, -h2 / 2, ww, h2); c.restore(); }
   $('mpPt').textContent = D ? `hasta ${D.ad[0]} · ${mpNm(dist)}` : `${fmtD(20 * 1852)} ${ul('dist')} por delante`;
   if (falta >= N) { $('mpPm').innerHTML = ''; return; }
@@ -3330,6 +3337,121 @@ function mapaActividad() {
 // cualquier toque enseña otra vez los datos; si estaban escondidos, ese primer toque no selecciona nada en el mapa
 addEventListener('pointerdown', e => { if (!MP.map) return; if (MP.oculto) MP.tRev = Date.now(); mapaActividad(); }, true);
 
+/* =====================================================================
+   ESPACIOS AÉREOS (openAIP, CC BY-NC 4.0) · en el mapa, en el perfil y al tocar un punto.
+   Vienen con la app (espacios.json) y se pueden actualizar cargando el archivo
+   «ES · Airspace · GeoJSON» de openaip.net/data/exports (MENU GPS → Mapas sin conexión).
+   ===================================================================== */
+const ESP_T = {0: 'Otro', 1: 'Restringida', 2: 'Peligrosa', 3: 'Prohibida', 4: 'CTR', 5: 'TMZ', 6: 'RMZ / FIZ', 7: 'TMA', 8: 'TRA', 9: 'TSA', 10: 'FIR', 13: 'ATZ',
+  17: 'Alerta', 18: 'Aviso', 21: 'Vuelo sin motor', 26: 'CTA', 28: 'Deportiva', 29: 'Restricción de sobrevuelo bajo', 32: 'Pasillo VFR'};
+const ESP_CL = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+// estilo por tipo: color, grosor, trazos, relleno
+function espEstilo(t) {
+  if (t === 1 || t === 3) return {color: '#dc2626', weight: t === 3 ? 2.5 : 2, dashArray: null, fillOpacity: t === 3 ? .12 : .06};
+  if (t === 2 || t === 17 || t === 18) return {color: '#ea580c', weight: 1.8, dashArray: '6 4', fillOpacity: .05};
+  if (t === 8 || t === 9) return {color: '#d97706', weight: 1.6, dashArray: '2 5', fillOpacity: .03};
+  if (t === 4) return {color: '#1d4ed8', weight: 2.6, dashArray: '10 5', fillOpacity: .08};
+  if (t === 13) return {color: '#1d4ed8', weight: 2, dashArray: '4 4', fillOpacity: .05};
+  if (t === 6 || t === 5 || t === 32) return {color: '#0891b2', weight: 1.6, dashArray: '1 5', fillOpacity: .03};
+  if (t === 29) return {color: '#15803d', weight: 1.5, dashArray: '5 5', fillOpacity: .03};
+  if (t === 28 || t === 21) return {color: '#7c3aed', weight: 1.5, dashArray: '5 4', fillOpacity: .03};
+  return {color: '#2563eb', weight: 1.3, dashArray: null, fillOpacity: .015}; // TMA, CTA y demás
+}
+// límite openAIP → {m: metros, agl: true si es sobre el terreno, t: texto}
+function espLim(l) {
+  if (!l) return {m: 0, agl: true, t: 'SFC'};
+  const v = +l.value || 0, u = l.unit, d = l.referenceDatum;
+  if (u === 6) return {m: v * 100 * .3048, agl: false, t: 'FL' + String(v).padStart(3, '0')};
+  const m = u === 0 ? v : v * .3048, ft = u === 0 ? Math.round(v / .3048) : v;
+  if (d === 0) return v === 0 ? {m: 0, agl: true, t: 'SFC'} : {m, agl: true, t: ft + ' ft AGL'};
+  return {m, agl: false, t: ft + ' ft'};
+}
+// convierte el GeoJSON de openAIP en una lista compacta (sin aerovías)
+function espConv(gj) {
+  const out = [];
+  (gj.features || []).forEach(f => {
+    const p = f.properties || {}, t = p.type, g = f.geometry; if (t === 15 || t === 10 || t === 11 || !g) return;
+    const rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(c => c[0]) : [];
+    rings.forEach(r => { const c = []; r.forEach(([x, y]) => c.push(Math.round(x * 1e4), Math.round(y * 1e4)));
+      const lo = espLim(p.lowerLimit), hi = espLim(p.upperLimit);
+      const fr = (p.frequencies || []).filter(q => q && q.value).sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0)).map(q => (q.name ? q.name.trim() + ' ' : '') + String(q.value));
+      out.push([t, p.icaoClass ?? 8, String(p.name || '').trim(), [Math.round(lo.m), lo.agl ? 1 : 0, lo.t], [Math.round(hi.m), hi.agl ? 1 : 0, hi.t], c, fr]); });
+  });
+  return out;
+}
+const ESP = {l: null, cap: null, fecha: '', origen: ''};
+async function espCarga() {
+  let d = null;
+  try { const c = await caches.open(MP_CACHE), r = await c.match('/espacios-usuario.json'); if (r) { d = await r.json(); ESP.origen = 'cargado por ti'; } } catch (e) {}
+  if (!d) try { const r = await fetch('espacios.json'); if (r.ok) { d = await r.json(); ESP.origen = 'incluido en la app'; } } catch (e) {}
+  if (!d || !d.a) { ESP.l = []; return; }
+  ESP.fecha = d.fecha || ''; ESP.l = d.a.map(a => { const c = a[5], xs = [], ys = [];
+    for (let i = 0; i < c.length; i += 2) { xs.push(c[i] / 1e4); ys.push(c[i + 1] / 1e4); }
+    return {t: a[0], cl: a[1], n: a[2], lo: a[3], hi: a[4], fr: a[6] || [], xs, ys, bb: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]}; });
+  espPinta();
+}
+function espPinta() {
+  if (!MP.map || !ESP.l) return;
+  if (ESP.cap) MP.map.removeLayer(ESP.cap);
+  ESP.cap = L.layerGroup();
+  // primero los grandes (TMA/CTA) y encima los importantes (CTR, ATZ, R/P/D)
+  const ord = e => e.t === 7 || e.t === 26 || e.t === 0 ? 0 : e.t === 4 || e.t === 13 || e.t === 1 || e.t === 2 || e.t === 3 ? 2 : 1;
+  [...ESP.l].sort((a, b) => ord(a) - ord(b)).forEach(e => L.polygon(e.ys.map((y, i) => [y, e.xs[i]]), Object.assign({interactive: false, fillColor: espEstilo(e.t).color}, espEstilo(e.t))).addTo(ESP.cap));
+  if (C.mp.esp !== false) ESP.cap.addTo(MP.map);
+  if (!ESP.atr) { ESP.atr = true; MP.map.attributionControl.addAttribution('espacios aéreos: openAIP (CC BY-NC)'); }
+}
+function espDentro(e, lon, lat) {
+  if (lon < e.bb[0] || lon > e.bb[1] || lat < e.bb[2] || lat > e.bb[3]) return false;
+  let ins = false; const X = e.xs, Y = e.ys;
+  for (let i = 0, j = X.length - 1; i < X.length; j = i++) if ((Y[i] > lat) !== (Y[j] > lat) && lon < (X[j] - X[i]) * (lat - Y[i]) / (Y[j] - Y[i]) + X[i]) ins = !ins;
+  return ins;
+}
+const espNom = e => `${ESP_T[e.t] || 'Zona'}${e.cl < 7 ? ' ' + ESP_CL[e.cl] : ''}`;
+const espEn = (lat, lon) => (ESP.l || []).filter(e => espDentro(e, lon, lat));
+function espHtml(lat, lon) {
+  const l = espEn(lat, lon).sort((a, b) => a.lo[0] - b.lo[0]);
+  if (!ESP.l || !ESP.l.length) return '';
+  return `<h3>Espacios aéreos aquí</h3>` + (l.length ? `<div class="esps">${l.map(e => `<div><i style="background:${espEstilo(e.t).color}"></i><b>${e.n}</b><span>${espNom(e)} · ${e.lo[2]} – ${e.hi[2]}</span>${e.fr.length ? `<em>📻 ${e.fr.join(' · ')}</em>` : ''}</div>`).join('')}</div>` : '<p class="mpSin">Ninguno (espacio aéreo de clase G)</p>');
+}
+// en el perfil: bloques de color entre el límite inferior y el superior a lo largo de la ruta
+function mapaEspPerfil(c, pts, X, Y, fa, top) {
+  if (!ESP.l || !ESP.l.length || C.mp.esp === false) { $('mpCh').innerHTML = ''; return; }
+  const la0 = Math.min(...pts.map(p => p.la)), la1 = Math.max(...pts.map(p => p.la)), lo0 = Math.min(...pts.map(p => p.lo)), lo1 = Math.max(...pts.map(p => p.lo));
+  const etq = [], altA = isFinite(F.alt) ? F.alt : 0;
+  const cand = ESP.l.filter(e => !(e.bb[1] < lo0 || e.bb[0] > lo1 || e.bb[3] < la0 || e.bb[2] > la1) && e.lo[0] * fa < top), chips = [];
+  cand.forEach(e => {
+    let i0 = -1; const tramos = [];
+    pts.forEach((p, i) => { const d = espDentro(e, p.lo, p.la); if (d && i0 < 0) i0 = i; if ((!d || i === pts.length - 1) && i0 >= 0) { tramos.push([i0, d ? i : i - 1]); i0 = -1; } });
+    if (!tramos.length) return;
+    const st = espEstilo(e.t);
+    tramos.forEach(([a, b]) => {
+      c.beginPath(); // borde inferior (siguiendo el terreno si es AGL) y superior
+      for (let i = a; i <= b; i++) { const p = pts[i], lo = e.lo[0] + (e.lo[1] ? p.h : 0); i === a ? c.moveTo(X(p.d), Y(lo)) : c.lineTo(X(p.d), Y(lo)); }
+      for (let i = b; i >= a; i--) { const p = pts[i], hi = e.hi[0] + (e.hi[1] ? p.h : 0); c.lineTo(X(p.d), Y(Math.min(hi, top / fa * 1.02))); }
+      c.closePath(); c.globalAlpha = .16; c.fillStyle = st.color; c.fill(); c.globalAlpha = .9; c.strokeStyle = st.color; c.lineWidth = 1.2; c.stroke(); c.globalAlpha = 1;
+      const xm = X(pts[Math.round((a + b) / 2)].d), ym = Y(e.lo[0] + (e.lo[1] ? pts[a].h : 0)) - 3;
+      const tw = Math.min(e.n.length, 18) * 5.6, caja = [xm - tw / 2, ym - 10, xm + tw / 2, ym + 1];
+      if (X(pts[b].d) - X(pts[a].d) > 40 && !etq.some(q => caja[0] < q[2] && caja[2] > q[0] && caja[1] < q[3] && caja[3] > q[1])) { etq.push(caja); c.fillStyle = st.color === '#2563eb' ? '#93c5fd' : st.color; c.font = '700 9.5px system-ui'; c.textAlign = 'center'; c.fillText(e.n.slice(0, 18), xm, ym); c.textAlign = 'left'; }
+    });
+    const p0 = pts[0], lo0 = e.lo[0] + (e.lo[1] ? p0.h : 0), hi0 = e.hi[0] + (e.hi[1] ? p0.h : 0);
+    chips.push([tramos[0][0], e, tramos[0][0] > 0 ? '' : altA < lo0 ? 'DEBAJO · ' : altA > hi0 ? 'ENCIMA · ' : 'DENTRO · ']);
+  });
+  chips.sort((a, b) => a[0] - b[0]);
+  $('mpCh').innerHTML = chips.slice(0, 6).map(([i, e, w]) => `<span class="ch" style="border-color:${espEstilo(e.t).color};color:#e2e8f0${w === 'DENTRO · ' ? ';background:rgba(37,99,235,.35);font-weight:800' : ''}">${w}${e.n} · ${e.lo[2]}–${e.hi[2]}</span>`).join('');
+}
+// cargar un archivo nuevo de openAIP desde el propio móvil o tablet
+function espCargarArchivo() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.geojson,.json,application/geo+json,application/json';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+    try { const gj = JSON.parse(await f.text()), a = espConv(gj); if (!a.length) throw 0;
+      const d = {fecha: new Date().toISOString().slice(0, 10), fuente: 'openAIP', a};
+      const c = await caches.open(MP_CACHE); await c.put('/espacios-usuario.json', new Response(JSON.stringify(d), {headers: {'content-type': 'application/json'}}));
+      await espCarga(); toast(`Espacios aéreos actualizados: ${a.length} zonas`); mapaPerfil(true); mapaMenu('mapas');
+    } catch (e) { toast('Ese archivo no vale: descarga «ES · Airspace · GeoJSON» de openaip.net'); } };
+  inp.click();
+}
+async function espQuitarArchivo() { try { const c = await caches.open(MP_CACHE); await c.delete('/espacios-usuario.json'); } catch (e) {} await espCarga(); toast('Vuelves a los espacios aéreos que trae la app'); mapaMenu('mapas'); }
+
 
 /* ---------- arranque ---------- */
 function init() {
@@ -3358,7 +3480,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '2026-12-06b';
+const APP_VER = '2026-12-06d';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
