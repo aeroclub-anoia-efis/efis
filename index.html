@@ -866,7 +866,7 @@ body.pan #stage>svg.foco{outline:3px solid #3fd7f2;outline-offset:-3px;border-ra
 .mod.barra .brand,.mod.barra .ann,.mod.barra .keys{display:none}
 .mod.barra .navr{top:8px;bottom:8px;height:auto;left:26px;right:26px}.mod.barra .navr .mn{display:flex}
 .mod.barra.vert .navr{flex-direction:column;left:8px;right:8px;top:30px;bottom:30px}.mod.barra.vert .navr b{width:100%;height:auto;flex:1}.mod.barra.vert .navr span{flex:2;font-size:10px;white-space:normal;line-height:1.15;overflow-wrap:anywhere;hyphens:auto;padding:0 3px}.mod.barra.vert .navr .mn{font-size:11px;min-width:0}
-.mod .navr span.pide{color:#8a95a3;font-weight:700}
+.mod .navr span.pide{color:#8a95a3;font-weight:700}.mod .navr span{cursor:pointer}.mod .navr span.vista{flex-direction:column;gap:1px}.mod .navr span.vista em{font-style:normal;letter-spacing:2px;color:#3fd7f2}.mod .navr span.vista small{font-size:.8em;color:#e8edf3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .mod.ancho .keys{grid-template-columns:repeat(8,1fr)}
 .instL{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.instL button{padding:10px 6px;border-radius:10px;border:1px solid #ffffff2a;background:#0d1117;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
 body[data-tema="dia"] .instL button{background:#f6f9fc;border-color:#c8d9ee}.instL button.on{background:#1f63b8;color:#fff;border-color:#1f63b8}
@@ -2240,9 +2240,27 @@ function lectura() {
 function orientacion() { distribuir(); }
 const SVGS = ['svgHSI', 'svgAI', 'svgEFIS', 'svgNAV', 'svgFDS', 'svgALT', 'svgVSI', 'svgTC', null, null, 'svgNAV2'], NI = SVGS.length; // 8 = DATOS GPS y 9 = MAPA (módulos)
 // siguiente instrumento válido en la dirección d (en modo doble se salta el EFIS y el que ya está en el otro hueco)
-function siguiente(i, d, otro) { for (let k = 0; k < NI; k++) { i = ((i % NI) + NI) % NI; if (!C.dual || (i !== 2 && i !== MPI && i !== otro)) return i; i += d || 1; } return i; }
+// orden en que se recorren los instrumentos de dos en dos (modo «Dos a la vez» del móvil)
+const ORD2 = [0, 1, 2, 3, 10, 4, 5, 6, 7, 8, 9];
+function siguiente(i, d, otro) { i = ((i % NI) + NI) % NI; if (!C.dual || i !== otro) return i; return ((i + (d || 1)) % NI + NI) % NI; }
+// paso en el orden ORD2 saltándose «otro»
+function paso2(i, d, otro) { let j = ORD2.indexOf(i); if (j < 0) j = 0; for (let k = 0; k < ORD2.length; k++) { j = (j + d + ORD2.length) % ORD2.length; if (ORD2[j] !== otro) return ORD2[j]; } return i; }
+// sin instrumento marcado: la pareja entera avanza (o retrocede) de dos en dos
+const PARES = [[0, 1], [2, 3], [10, 4], [5, 6], [7, 8]]; // después de la última pareja viene el MAPA solo (C.pm)
+function pareja(d) { const n = PARES.length; let a = PARES.findIndex(p => p[0] === C.inst && p[1] === C.inst2);
+  if (a < 0) a = Math.max(0, PARES.findIndex(p => p.includes(C.inst)));
+  a += d; if (a >= n || a < 0) { verMapaSolo(); return; } // al pasar de la última (o de la primera hacia atrás): el MAPA grande
+  ponPareja(PARES[a]); }
+function ponPareja(p) { C.dual = true; C.pm = false; [C.inst, C.inst2] = p; selOn = false; save(); modoPantalla(); mostrar(C.inst); toast(NAMES[C.inst] + ' + ' + NAMES[C.inst2]); }
+function verMapaSolo() { C.par = [C.inst, C.inst2]; C.dual = false; C.pm = true; C.inst = MPI; C.mvF = 'mapa'; selOn = false; save(); modoPantalla(); mostrar(MPI); toast('Mapa'); }
+// tocar el nombre de la barra: de dos a uno (el marcado, o el de arriba) y de uno a dos (vuelve la pareja)
+function unoDos() {
+  if (C.dual) { const k = selOn ? focoK() : C.inst; C.par = [C.inst, C.inst2]; C.dual = false; C.pm = false; C.inst = k; if (k === MPI) C.mvF = 'mapa'; selOn = false; save(); modoPantalla(); mostrar(k); toast(NAMES[k]); return; }
+  let p = C.par && C.par.includes(C.inst) ? C.par : PARES.find(q => q.includes(C.inst));
+  if (!p) p = C.inst === MPI ? (C.par || PARES[0]) : [C.inst, paso2(C.inst, 1, C.inst)];
+  ponPareja(p); }
 function mostrar(i, d) {
-  if (!enPanel()) { if (C.dual) { C.inst2 = siguiente(C.inst2, 1, -1); C.inst = siguiente(i, d || 1, C.inst2); } else C.inst = ((i % NI) + NI) % NI; }
+  if (!enPanel()) { if (C.dual) { C.inst = ((i % NI) + NI) % NI; C.inst2 = ((C.inst2 % NI) + NI) % NI; if (C.inst2 === C.inst) C.inst2 = paso2(C.inst, 1, C.inst); } else C.inst = ((i % NI) + NI) % NI; }
   save(); distribuir(); document.body.dataset.inst = C.inst; lectura();
 }
 
@@ -2537,7 +2555,7 @@ function panel() {
   <label>Tablet en vertical: EFIS</label>${sel('efV', [['abajo', 'Abajo'], ['arriba', 'Arriba'], ['mapa', 'Abajo, con el MAPA arriba']])}
   <div class="note">En «EFIS + 2», desliza sobre cada instrumento de la columna para cambiarlo.</div>` : ''}
   <label>Instrumentos en pantalla${esTablet() ? ' (modo móvil)' : ''}</label>${sel('dual', [['false', 'Uno'], ['true', 'Dos a la vez']])}
-  <div class="note">Con dos: arriba y abajo en vertical, lado a lado en horizontal. Desliza sobre cada uno para cambiarlo (el EFIS va solo).</div>
+  <div class="note">Con dos: arriba y abajo en vertical, lado a lado en horizontal. Las flechas ◀ ▶ cambian la pareja entera de dos en dos; toca uno (se marca en azul) y las flechas cambian solo ese. Tocando el nombre de la barra pasas de uno a dos y al revés.</div>
   <label>Tiempo de vuelo</label>${sel('flAuto', [['true', 'Automático (despegue/aterrizaje)'], ['false', 'Manual']])}
   <label>Solo instrumento (menús al tocar)</label>${sel('inm', [['auto', 'Auto (móvil)'], ['si', 'Siempre'], ['no', 'Nunca']])}
   <label>VOR / GPS: aguja de marcación a la estación</label>${sel('brgPtr', [['false', 'No'], ['true', 'Sí (aguja fina)']])}
@@ -2589,7 +2607,7 @@ function panel() {
   $('cfg').querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false;
     if (k === 'demo') { F.demo = v; demoT0 = performance.now(); } else if (k === 'alOn') { C.al.on = v; save(); } else if (k === 'sonTodo') { C.al.sonTodo = v; save(); } else if (k === 'flAuto') { C.fl.auto = v; save(); } else { C[k] = v; save(); }
-    if (k === 'dual') { if (v && C.inst === 2) C.inst = 1; }
+    if (k === 'dual') { if (v && C.inst2 === C.inst) C.inst2 = paso2(C.inst, 1, C.inst); }
     if (['dual', 'tab', 'tabH', 'colLado', 'efV'].includes(k)) { modoPantalla(); mostrar(C.inst); huecoMenu(); }
     if (k === 'slave') ah.S.slave = v; if (k === 'tema') tema(); if (k === 'inm') modoPantalla(); if (k === 'vs') buildVsScale(); if (k === 'arcos' || k === 'spd') buildBands();
     panel();
@@ -2650,7 +2668,7 @@ const AYUDA = () => `
 <li>Cambia de instrumento con las <b>flechas ◀ ▶</b> o deslizando el dedo sobre él. Con varios en pantalla, <b>toca uno</b> para seleccionarlo (se marca en azul) y las flechas cambian ese.</li>
 <li>Instrumentos: girodireccional, horizonte, <b>EFIS</b>, <b>VOR</b>, <b>ADF · GPS</b>, flight data, altímetro, variómetro, coordinador de virajes, <b>DATOS GPS</b> y <b>MAPA</b>.</li>
 <li>Teclas del PANEL: <b>CAL</b> calibrar · <b>ALT</b> ajustar altitud · <b>D/N</b> día/noche · <b>MENU</b> ajustes · <b>VHF</b> radio NAV · <b>ALARM</b> silenciar · <b>INFO</b> esta ayuda · <b>FULL</b> pantalla completa.</li>
-<li><b>Móvil:</b> un instrumento a pantalla completa, o dos a la vez (⚙ → Pantalla → «Dos a la vez»; el EFIS y el mapa no entran en este modo). En vertical, la tecla <b>VISTA</b> del EFIS o del mapa pone <b>MAPA + EFIS</b> juntos.</li>
+<li><b>Móvil:</b> un instrumento a pantalla completa, o <b>dos a la vez</b> (⚙ → Pantalla → «Dos a la vez»), incluidos el EFIS y el mapa. Con dos en pantalla, las flechas ◀ ▶ cambian <b>la pareja entera</b>, de dos en dos y por orden (girodireccional + horizonte, EFIS + VOR, ADF·GPS + flight data, altímetro + variómetro, coordinador + datos GPS). Después de la última pareja sale el <b>MAPA</b> grande. Si <b>tocas uno</b> (se marca en azul unos segundos y su nombre sale bajo VISTA), las flechas cambian solo ese. <b>Tocando el nombre</b> de la barra pasas de dos instrumentos a uno (el marcado) y al revés. En vertical, la tecla <b>VISTA</b> del EFIS o del mapa pone <b>MAPA + EFIS</b>.</li>
 <li><b>Tablet en horizontal:</b> la tecla <b>VISTA</b> va pasando por «EFIS + 2» (columna a la izquierda o a la derecha), «Seis huecos», «EFIS + 2 + MAPA» y «MAPA a pantalla completa». <b>En vertical:</b> EFIS abajo, EFIS arriba o MAPA + EFIS.</li>
 <li>Mantener pulsado 1 s cualquier mando abre su función especial (indicada en cada instrumento). La ventana de ⚙ tiene unidades, destino, estaciones, alarmas, pantalla y diagnóstico.</li></ul></details>
 <details data-h="cal"><summary>Calibrar</summary><ul>
@@ -2667,7 +2685,7 @@ const AYUDA = () => `
 <li><b>Mando:</b> toques a un lado (o mantenerlo, o arrastrar) suben o bajan el avioncito amarillo; una pulsación larga en el centro lo vuelve a centrar.</li>
 <li>Combina giróscopo, acelerómetro y GPS: en los virajes no se "nivela" falsamente y con el tiempo corrige solo cualquier deriva (también en tierra, sin GPS).</li></ul></details>
 <details data-h="2"><summary>EFIS</summary><ul>
-<li><b>Solo en horizontal</b> (o abajo, en MAPA + EFIS). Horizonte en el centro, cinta de velocidad GS a la izquierda, altitud y variómetro a la derecha, rumbo arriba, derrota (TRK) y bola abajo.</li>
+<li>Se ve <b>en vertical y en horizontal</b>, solo o combinado con otro instrumento o con el mapa. Horizonte en el centro, cinta de velocidad GS a la izquierda, altitud y variómetro a la derecha, rumbo arriba, derrota (TRK) y bola abajo.</li>
 <li>Teclas: <b>CAL</b> calibrar · <b>ALT</b> ajustar la altitud (a la del aeródromo o a un valor) · <b>D/N</b> día/noche · <b>VISTA</b> cambiar la vista · <b>MENU</b> ajustes.</li>
 <li><b>Mando HDG</b>: igual que en el girodireccional.</li>
 <li>Arriba a la izquierda, el <b>destino</b> en verde, con rumbo directo, distancia y tiempo. <b>Tócalo</b> para elegir otro. En la cinta, el <b>triángulo verde</b> marca el rumbo directo; el <b>rombo magenta</b> es la derrota GPS. Pon el rombo sobre el triángulo y vas directo.</li></ul></details>
@@ -2760,15 +2778,24 @@ function rects() {
     else L.push([2, (W - ew) / 2, yE + (eh0 - eh) / 2, ew, eh]);
   } else if (H >= W) {
     if (C.dual) { // dos instrumentos grandes y una barra fina con flechas y MENU
-      const s2 = Math.min(W - 8, (H - 74) / 2), x = (W - s2) / 2;
-      L.push([C.inst, x, 2, s2, s2], [C.inst2, x, 4 + s2, s2, s2]); M.push(['mPanel', 0, 6 + 2 * s2, W, H - 6 - 2 * s2, 4, 'barra']);
+      // alto natural de cada uno: instrumento redondo = cuadrado; EFIS = ancho × 0,61; MAPA = lo que sobre
+      const av = H - 76, nat = k => k === 2 ? W * 0.61 : k === MPI ? 0 : W, ks = [C.inst, C.inst2], hm = ks.includes(MPI);
+      let h = ks.map(nat), fijo = h[0] + h[1];
+      if (hm) { const o = ks[0] === MPI ? 1 : 0; h[o] = Math.min(h[o], av * (ks[o] === 2 ? 0.45 : 0.55)); h[1 - o] = av - h[o]; }
+      else if (fijo > av) { const f = av / fijo; h = h.map(v => v * f); }
+      let y = Math.max(2, (av - h[0] - h[1]) / 2);
+      ks.forEach((k, i) => { const hh = h[i]; if (k === MPI) L.push([k, 0, y, W, hh]); else if (k === 2) { const ew = Math.min(W, hh / 0.61); L.push([k, (W - ew) / 2, y + (hh - ew * 0.61) / 2, ew, ew * 0.61]); } else { const q = Math.min(W - 8, hh); L.push([k, (W - q) / 2, y + (hh - q) / 2, q, q]); } y += hh + 2; });
+      M.push(['mPanel', 0, H - 74, W, 74, 4, 'barra']);
     } else { // un solo instrumento, lo más grande posible y centrado; abajo solo la barra de cambio con MENU
       const oc = C.inst === MPI && MP.oculto, bh = oc ? 0 : 70, s = Math.min(W, H - bh - 8), y = (H - bh - s) / 2;
-      if (C.inst === 2) L.push([2, 0, 0, W, W]); else if (C.inst === MPI && C.mvF === 'efis') { const eh = Math.round(W * 0.61); L.push([MPI, 0, 0, W, H - bh - eh], [2, 0, H - bh - eh, W, eh]); } else if (C.inst === MPI) L.push([MPI, 0, 0, W, H - bh]); else L.push([C.inst, (W - s) / 2, y, s, s]);
+      if (C.inst === 2) { const eh = W * 0.61; L.push([2, 0, (H - bh - eh) / 2, W, eh]); } else if (C.inst === MPI && C.mvF === 'efis') { const eh = Math.round(W * 0.61); L.push([MPI, 0, 0, W, H - bh - eh], [2, 0, H - bh - eh, W, eh]); } else if (C.inst === MPI) L.push([MPI, 0, 0, W, H - bh]); else L.push([C.inst, (W - s) / 2, y, s, s]);
       if (!oc) M.push(['mPanel', 0, H - bh, W, bh, 4, 'barra']);
     }
   } else {
-    if (C.dual) { const s = Math.min(H, (W - 76) / 2); L.push([C.inst, 0, (H - s) / 2, s, s], [C.inst2, s, (H - s) / 2, s, s]); M.push(['mPanel', 2 * s, 0, W - 2 * s, H, 1, 'barra vert']); }
+    if (C.dual) { const hw = (W - 78) / 2;
+      [C.inst, C.inst2].forEach((k, i) => { const x = i * (hw + 2);
+        if (k === MPI) L.push([k, x, 0, hw, H]); else if (k === 2) { const ew = Math.min(hw, H / 0.61); L.push([k, x + (hw - ew) / 2, (H - ew * 0.61) / 2, ew, ew * 0.61]); } else { const q = Math.min(H, hw); L.push([k, x + (hw - q) / 2, (H - q) / 2, q, q]); } });
+      M.push(['mPanel', W - 76, 0, 76, H, 1, 'barra vert']); }
     else if (C.inst === MPI && MP.oculto) L.push([MPI, 0, 0, W, H]);
     else if (C.inst === MPI) { L.push([MPI, 0, 0, W - 76, H]); M.push(['mPanel', W - 76, 0, 76, H, 1, 'barra vert']); }
     else if (C.inst === 2) { const ew = Math.min(H / 0.61, W - 82), eh = ew * 0.61; L.push([2, (W - 76 - ew) / 2, (H - eh) / 2, ew, eh]); M.push(['mPanel', W - 76, 0, 76, H, 1, 'barra vert']); }
@@ -2794,7 +2821,7 @@ function distribuir() {
     else { const bf = Math.max(16, Math.min(36, w / (cols * (cols === 1 ? 5.2 : 4.6)), h / (cols === 1 ? 11 : 6.2))); e.style.setProperty('--bf', bf + 'px'); }
   });
   // aviso de girar el móvil: solo sobre el hueco del instrumento
-  const ef = L.find(r => r[0] === 2), pide = C.inst === 2 && !enPanel() && !C.dual && innerHeight > innerWidth;
+  const ef = L.find(r => r[0] === 2), pide = false;
   const gi = $('girar'); gi.hidden = !pide; $('svgEFIS').style.visibility = pide ? 'hidden' : '';
   if (pide && ef) Object.assign(gi.style, {left: ef[1] + 'px', top: ef[2] + 'px', width: ef[3] + 'px', height: ef[3] + 'px'});
   if (enPanel() && !PV.includes(C.fI)) C.fI = PV.find(k => k !== 2) ?? PV[0];
@@ -2804,16 +2831,21 @@ function distribuir() {
 function focoK() { return enPanel() ? C.fI : C.dual ? (C.foco ? C.inst2 : C.inst) : C.inst; }
 // con varios instrumentos: al tocar uno se marca en azul unos segundos; las flechas solo cambian el marcado
 let selOn = false, selT = 0;
-const varios = () => PV.filter(k => k !== 2).length > 1;
+const varios = () => C.dual && !enPanel() ? true : PV.filter(k => k !== 2).length > 1;
 function selec() { selOn = true; clearTimeout(selT); selT = setTimeout(() => { selOn = false; focoUI(); }, 6000); focoUI(); }
 function focoUI() {
   const k = focoK(), v = varios();
-  SVGS.forEach((id, i) => id && $(id).classList.toggle('foco', v && selOn && i === k && i !== 2));
+  SVGS.forEach((id, i) => id && $(id).classList.toggle('foco', v && selOn && i === k && (i !== 2 || C.dual)));
+  $('mMapa').classList.toggle('foco', !!(C.dual && !enPanel() && selOn && k === MPI));
   $('mDatos').classList.toggle('foco', v && selOn && k === 8);
-  const n = $('pName'); if (n) { n.textContent = !v || selOn ? NAMES[k] || '' : 'Toca un instrumento'; n.classList.toggle('pide', v && !selOn); }
+  const n = $('pName'); if (n) { const dm = C.dual && !enPanel();
+    if (dm) n.innerHTML = `<em>VISTA</em>${selOn ? `<small>${NAMES[k] || ''}</small>` : ''}`; else n.textContent = !v || selOn ? NAMES[k] || '' : 'Toca un instrumento';
+    n.classList.toggle('pide', v && !selOn && !dm); n.classList.toggle('vista', dm); }
 }
 // flechas del PANEL: en el móvil cambian el instrumento; en la tablet cambian el seleccionado (si ya está en otro hueco, se intercambian)
 function flecha(d) {
+  if (C.dual && !enPanel() && !selOn) { pareja(d); return; }
+  if (!enPanel() && !C.dual && C.pm && C.inst === MPI) { ponPareja(PARES[d > 0 ? 0 : PARES.length - 1]); return; }
   if (varios() && !selOn) { toast('Toca primero el instrumento que quieres cambiar'); return; }
   if (varios()) selec();
   if (!enPanel()) { cambiar(d, C.dual && C.foco === 1); return; }
@@ -2829,7 +2861,7 @@ function flecha(d) {
 // elegir un instrumento concreto desde el MENU
 function ponerInst(k) {
   if (!enPanel()) {
-    if (C.dual) { if (k === 2 || k === MPI) { toast((k === 2 ? 'El EFIS' : 'El mapa') + ' no entra en el modo de dos instrumentos'); return; }
+    if (C.dual) {
       if (C.foco === 1) { if (k === C.inst) C.inst = C.inst2; C.inst2 = k; } else { if (k === C.inst2) C.inst2 = C.inst; C.inst = k; } }
     else C.inst = k;
     save(); mostrar(C.inst); panel(); return;
@@ -2910,7 +2942,7 @@ function verMenus(on) {
 }
 function gestos() {
   const st = $('stage'); let p0 = null;
-  st.addEventListener('pointerdown', e => { if (e.target.closest('#mMapa')) { p0 = null; return; } const sv = e.target.closest('svg') || e.target.closest('#mDatos');
+  st.addEventListener('pointerdown', e => { if (e.target.closest('#mMapa')) { if (C.dual && !enPanel() && [C.inst, C.inst2].includes(MPI)) { C.foco = C.inst2 === MPI ? 1 : 0; save(); lectura(); selec(); } p0 = null; return; } const sv = e.target.closest('svg') || e.target.closest('#mDatos');
     if (enPanel() && sv) { const k = sv.id === 'mDatos' ? 8 : SVGS.indexOf(sv.id); if (k >= 0 && k !== 2) { C.fI = k; save(); lectura(); selec(); } }
     if (C.dual && !enPanel() && sv) { const kk = sv.id === 'mDatos' ? 8 : SVGS.indexOf(sv.id); C.foco = kk === C.inst2 ? 1 : 0; save(); lectura(); selec(); }
     if (e.target.closest('[data-int]')) { p0 = null; return; } p0 = {x: e.clientX, y: e.clientY, t: Date.now(), slot: C.foco}; });
@@ -2934,8 +2966,13 @@ function panelCambiar(d) { // en la tablet, solo se cambian los dos de la column
 }
 function cambiar(d, segundo) {
   if (enPanel()) { panelCambiar(d); return; }
+  if (C.dual && !selOn) { pareja(d); return; }
+  if (!C.dual && C.pm && C.inst === MPI) { ponPareja(PARES[d > 0 ? 0 : PARES.length - 1]); return; }
+  if (!C.dual) C.pm = false;
+  if (C.dual) { segundo = C.foco === 1; selec(); }
   const st = $('stage'); st.classList.remove('izq', 'dch'); void st.offsetWidth;
-  if (segundo) { C.inst2 = siguiente(C.inst2 + d, d, C.inst); mostrar(C.inst, d); } else mostrar(C.inst + d, d);
+  if (C.dual) { if (segundo) C.inst2 = paso2(C.inst2, d, C.inst); else C.inst = paso2(C.inst, d, C.inst2); save(); mostrar(C.inst, d); }
+  else mostrar(C.inst + d, d);
   if (!C.dual) st.classList.add(d > 0 ? 'izq' : 'dch');
 }
 
@@ -3739,6 +3776,7 @@ function init() {
   $('calTop').onclick = () => abrirCal();
   const TK = {CAL: () => abrirCal(), ALT: () => ajustarAlt(), DN: () => { C.tema = C.tema === 'noche' ? 'dia' : 'noche'; save(); tema(); }, MENU: () => abrirPanel(),
     VHF: () => radio('VOR'), ALARM: () => $('mute').onclick(), INFO: () => ayuda(), FULL: () => $('fs').onclick(), VISTA: () => vista()};
+  $('pName').addEventListener('click', e => { e.stopPropagation(); if (!enPanel()) unoDos(); });
   $('mPanel').querySelectorAll('[data-n]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); flecha(+k.dataset.n); }));
   $('mPanel').querySelectorAll('[data-t]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); TK[k.dataset.t](); }));
   $('help').onclick = () => ayuda();
@@ -3754,7 +3792,7 @@ function init() {
   requestAnimationFrame(frame);
 }
 /* ---------- funcionamiento sin conexión ---------- */
-const APP_VER = '1.7';
+const APP_VER = '1.8';
 function offline() {
   const o = $('offl'); if (!o) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
